@@ -3,6 +3,8 @@ import json
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from tong_quant.data.storage.engineering import (
 from tong_quant.data.storage.migrations import (
     CNINFO_ARTIFACT_CAPTURE,
     MIGRATION_HEAD,
+    PORTFOLIO_EVIDENCE_LINEAGE,
     PROVIDER_CALIBRATION_ATTEMPTS,
     PROVIDER_CONTRACT_RUN_ORIGIN,
     SCHEMA_DEFINITION_HASHES,
@@ -115,21 +118,11 @@ def test_backup_and_dry_run_restore_preserve_database_state(tmp_path: Path) -> N
     assert restored.stat().st_mode & 0o777 == 0o600
 
 
-@pytest.mark.parametrize(
-    ("previous_head", "schema_version"),
-    (
-        (PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, "0.8.1"),
-        (PROVIDER_CALIBRATION_ATTEMPTS.migration_id, "0.8.0"),
-        (CNINFO_ARTIFACT_CAPTURE.migration_id, "0.8.0"),
-    ),
-)
-def test_restore_migrates_a_supported_fingerprinted_backup(
-    tmp_path: Path, previous_head: str, schema_version: str
+def _legacy_database(
+    source: Path, previous_head: str, schema_version: str,
 ) -> None:
-    source = tmp_path / "source.sqlite3"
-    restored = tmp_path / "restored.sqlite3"
     _database(source)
-    with sqlite3.connect(source) as connection:
+    with closing(sqlite3.connect(source)) as connection, connection:
         connection.execute(
             """
             INSERT INTO provider_contract_runs (
@@ -142,9 +135,12 @@ def test_restore_migrates_a_supported_fingerprinted_backup(
         connection.execute("DROP TRIGGER refresh_batch_immutable")
         connection.execute("DROP TABLE refresh_attempts")
         connection.execute("DROP TABLE refresh_jobs")
-        connection.execute("DROP TABLE portfolio_evidence_references")
+        if previous_head != PORTFOLIO_EVIDENCE_LINEAGE.migration_id:
+            connection.execute("DROP TABLE portfolio_evidence_references")
         connection.execute("DELETE FROM schema_migrations WHERE migration_id > ?", (previous_head,))
-        if previous_head != PROVIDER_CONTRACT_RUN_ORIGIN.migration_id:
+        if previous_head not in {
+            PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, PORTFOLIO_EVIDENCE_LINEAGE.migration_id,
+        }:
             connection.execute(
                 "ALTER TABLE provider_contract_runs DROP COLUMN origin_reference"
             )
@@ -156,7 +152,9 @@ def test_restore_migrates_a_supported_fingerprinted_backup(
             "DELETE FROM schema_migrations WHERE migration_id = ?",
             (MIGRATION_HEAD,),
         )
-        if previous_head != PROVIDER_CONTRACT_RUN_ORIGIN.migration_id:
+        if previous_head not in {
+            PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, PORTFOLIO_EVIDENCE_LINEAGE.migration_id,
+        }:
             connection.execute(
                 "DELETE FROM schema_migrations WHERE migration_id = ?",
                 (PROVIDER_CONTRACT_RUN_ORIGIN.migration_id,),
@@ -193,8 +191,49 @@ def test_restore_migrates_a_supported_fingerprinted_backup(
             "UPDATE schema_metadata SET value = ? WHERE key = 'schema_fingerprint'",
             (fingerprint,),
         )
+        if schema_version == "0.8.2":
+            connection.execute(
+                "UPDATE provider_contract_runs SET run_origin = ?, origin_reference = ? "
+                "WHERE run_id = ?",
+                ("scheduled", "synthetic-run-reference", "legacy-run"),
+            )
+
+
+@pytest.mark.parametrize(
+    ("previous_head", "schema_version"),
+    (
+        (PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2"),
+        (PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, "0.8.1"),
+        (PROVIDER_CALIBRATION_ATTEMPTS.migration_id, "0.8.0"),
+        (CNINFO_ARTIFACT_CAPTURE.migration_id, "0.8.0"),
+    ),
+)
+def test_restore_migrates_a_supported_fingerprinted_backup(
+    tmp_path: Path, previous_head: str, schema_version: str,
+) -> None:
+    source = tmp_path / "source.sqlite3"
+    restored = tmp_path / "restored.sqlite3"
+    _legacy_database(source, previous_head, schema_version)
     integrity = SQLiteIntegrityService(clock=lambda: NOW)
     before = integrity.audit(source)
+    original_bytes = source.read_bytes()
+    if schema_version == "0.8.2":
+        rejected_backup = tmp_path / "not-a-current-backup.sqlite3"
+        with pytest.raises(DatabaseIntegrityError, match="pre-backup audit"):
+            SQLiteBackupService(integrity).create_backup(
+                source_path=source, destination_path=rejected_backup,
+            )
+        assert not rejected_backup.exists()
+        for field in (
+            "requires_migration", "migration_checksums_valid", "migration_ledger_is_prefix",
+            "schema_fingerprint_valid", "schema_definition_valid", "credential_columns_absent",
+        ):
+            with pytest.raises(DatabaseIntegrityError, match="pre-restore audit"):
+                engineering._require_restorable(replace(before, **{field: False}))
+        with pytest.raises(DatabaseIntegrityError, match="pre-restore audit"):
+            engineering._require_restorable(replace(before, schema_version="0.8.4"))
+        with pytest.raises(DatabaseIntegrityError, match="pre-restore audit"):
+            engineering._require_restorable(replace(before, integrity_messages=("not ok",)))
 
     report = SQLiteBackupService(
         integrity_service=integrity,
@@ -212,15 +251,81 @@ def test_restore_migrates_a_supported_fingerprinted_backup(
     assert report.same_schema_content_verified is False
     assert report.common_table_counts_match is True
     assert integrity.audit(restored).passed is True
+    assert source.read_bytes() == original_bytes
     with sqlite3.connect(restored) as connection:
-        if previous_head != PROVIDER_CONTRACT_RUN_ORIGIN.migration_id:
-            assert connection.execute(
-                "SELECT run_origin, origin_reference FROM provider_contract_runs WHERE run_id = ?",
-                ("legacy-run",),
-            ).fetchone() == ("unknown", None)
+        expected_origin = (
+            ("scheduled", "synthetic-run-reference") if schema_version == "0.8.2"
+            else ("unknown", None)
+        )
+        assert connection.execute(
+            "SELECT run_origin, origin_reference FROM provider_contract_runs WHERE run_id = ?",
+            ("legacy-run",),
+        ).fetchone() == expected_origin
         assert connection.execute(
             "SELECT COUNT(*) FROM portfolio_evidence_references"
         ).fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    ("previous_head", "schema_version"),
+    (
+        (PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2"),
+        (PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, "0.8.1"),
+        (PROVIDER_CALIBRATION_ATTEMPTS.migration_id, "0.8.0"),
+        (CNINFO_ARTIFACT_CAPTURE.migration_id, "0.8.0"),
+    ),
+)
+def test_legacy_restore_rejects_orphan_before_copying(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    previous_head: str, schema_version: str,
+) -> None:
+    source = tmp_path / "source.sqlite3"
+    destination = tmp_path / "restored.sqlite3"
+    _legacy_database(source, previous_head, schema_version)
+    with closing(sqlite3.connect(source)) as connection, connection:
+        connection.execute(
+            """
+            INSERT INTO provider_contract_checks (
+                check_id, run_id, provider, dataset, market, subject,
+                request_as_of, status, records_observed, trust_level,
+                availability_precision, latency_ms, required_fields_json,
+                missing_fields_json, limitations_json, error_code, checked_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            ("orphan-check", "missing-parent", "synthetic", "synthetic", "US", "TEST",
+             NOW.isoformat(), "degraded", 0, "LOW", "retrieval_time", 0.0,
+             "[]", "[]", "[]", "", NOW.isoformat()),
+        )
+    original_bytes = source.read_bytes()
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    before = integrity.audit(source)
+    assert before.passed is False
+    assert before.requires_migration is True
+    assert before.schema_version == schema_version
+    assert before.integrity_messages == ("ok",)
+    assert before.migration_checksums_valid is True
+    assert before.migration_ledger_is_prefix is True
+    assert before.schema_fingerprint_valid is True
+    assert before.schema_definition_valid is True
+    assert before.credential_columns_absent is True
+    assert len(before.foreign_key_violations) == 1
+    violation = before.foreign_key_violations[0]
+    assert violation.table == "provider_contract_checks"
+    assert violation.parent == "provider_contract_runs"
+    assert not destination.exists()
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("invalid legacy source must fail before copying")
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="pre-restore audit"):
+        SQLiteBackupService(integrity).dry_run_restore(
+            backup_path=source, destination_path=destination,
+        )
+    assert not destination.exists()
+    assert list(tmp_path.glob(".restored.sqlite3.*.tmp")) == []
+    assert source.read_bytes() == original_bytes
+    assert integrity.audit(source).audit_hash == before.audit_hash
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path) -> None:

@@ -69,6 +69,22 @@ a fresh full suite or tests run inside the new runtime-only environment.
 
 ### Encrypted Recovery Still Needs Owner Action
 
+December 1 follow-up: the old image is now mounted and exact-image metadata
+reports encryption true. Total filesystem capacity is 67,067,904 bytes, with
+28,213,248 available. The bounded data-directory metadata scan observes 220
+regular files and 135,425,998 apparent bytes, without following symlinks, reading
+contents or copying files. This does not identify the complete approved recovery
+set or bound an active database's snapshot/WAL growth. The old destination is too
+small for those observed apparent bytes even before recovery overhead. No backup
+was attempted, and no old image/file was resized, overwritten or deleted.
+
+The next owner action is a new separate encrypted destination, not another unlock
+of the old one. A proposed 2 GB sparsebundle leaves initial headroom but is not a
+reservation or verified complete recovery budget. Use the local system password
+dialog only, preserve the old image, and recheck mounted-image identity, encryption,
+source inventory and available space before a new-directory snapshot/restore drill.
+The earlier unmounted observation below remains historical; it is not current state.
+
 A November 30 metadata check found the historical iCloud sparsebundle named
 TongQuantEvidenceBackup.sparsebundle and reported encrypted=YES. It was not
 mounted at that check. This qualifies the earlier "no prepared location"
@@ -86,6 +102,91 @@ verification was performed in this installation check. U5, PIT and production
 readiness remain unaccepted; GitHub code sync is not encrypted evidence backup.
 
 ## What Is Implemented
+
+### December 1: Seven-Registry Recovery Preflight And Restore Repair
+
+An explicit read-only inventory used the existing database and artifact audit
+services. Operational uses data/raw/provider-artifacts; the six processed scopes
+use data/processed/raw/provider-artifacts, as pinned in their existing runbooks.
+No latest-file guessing, source capture, backup, restore or migration occurred.
+
+| Scope | Schema/head | Registered/verified observations |
+| --- | --- | --- |
+| Operational | 0.8.2 / 0010 | 4/4 |
+| Exploratory | 0.8.2 / 0010 | 11/11 |
+| Technical request | 0.8.2 / 0010 | 21/21 |
+| SEC filings | 0.8.2 / 0010 | 10/10 |
+| Nasdaq calendar | 0.8.3 / 0011 | 1/1 |
+| Primary documents | 0.8.2 / 0010 | 11/11 |
+| Global technical | 0.8.2 / 0010 | 7/7 |
+
+The 65 rows are registry observations, not independent sources or a deduplicated
+recovery set. All seven SQLite integrity checks returned ok, with no foreign-key
+violations and valid migration checksums/definitions. Complete current-version
+audit still fails for the six historical schemas, not evidence of corruption.
+Ninety-three explicitly observed DB/sidecar/artifact path pins matched at both
+endpoints, including null pins for absent sidecars. This is not cross-store
+atomicity, an active-writer barrier or a complete nonregistry recovery inventory.
+Rules/manual packets/configuration/cache exclusions still require explicit review.
+
+The restore admission allowlist mistakenly omitted schema 0.8.2 even though its
+0010 schema-definition hash was already retained. The new synthetic case failed
+before repair while the three older supported variants passed. Adding 0.8.2
+preserves every other admission guard and uses only the existing new-path SQLite
+copy/migration flow. Synthetic checks preserve original source bytes, reject
+invalid guard fields/unknown versions/integrity failures and retain the separate
+current-version backup rejection. No migration SQL/checksum, metadata rewrite or
+manifest qualification was changed; old reports do not become new acceptance.
+
+Focused related cases: 41 passed, no failures/errors/skips (3.858 seconds).
+Independent two-file static review found no actionable issue. Empty portfolio
+lineage and default provider-origin fixture values do not prove full legacy
+business-content migration, and explicit legacy foreign-key rejection remains
+a coverage follow-up. Final publication checks remain separate.
+
+The isolated code/test suite passed 5374 cases with six skipped, no failures or
+errors (563.072 seconds). JUnit SHA-256:
+`e7fca623bbf88262395fbde6594ba4ade15eb0171f4e1e05f906893d82337834`.
+Ruff, mypy (328 files), 189 governance and whitespace checks passed. Documentation
+was completed after test collection; this is not exact final publication-tree
+validation, a real restore or whole-system delivery acceptance.
+
+Current create_backup still requires a current-version source; this patch does
+not make the six old databases directly archivable through that API. A separately
+reviewed legacy-snapshot procedure or explicitly staged migration/recovery plan
+is still needed. Never upgrade originals in place or present a migrated copy
+as an independently retained original-schema archive. Existing cross-schema
+row-count checks are not full business-content equality. The larger encrypted
+destination and complete source inventory remain prerequisites for real work.
+
+### December 2: Legacy Foreign-Key Rejection And Origin Preservation
+
+Four synthetic regression cases now verify public restore rejection before
+copying at heads 0007/0008/0009/0010 when exactly one provider-check parent is
+missing. All other legacy admission checks are explicitly true; a copy-helper
+trap prevents a false pass from later copy/migration rejection. No destination
+database or temporary copy is created, and source bytes/audit identity remain
+unchanged. The 0.8.2 success case preserves a nondefault scheduled origin and
+synthetic reference. This is storage preservation, not scheduled-run provenance.
+
+The shared synthetic fixture explicitly closes SQLite connections before byte
+pins. Initial test development exposed delayed WAL checkpoint timing and an
+overstrong expectation that restore path preparation creates no parent directory;
+the corrected checks require no copied/published database, not a new runtime
+directory-cleanup guarantee. No runtime fix or real-source mutation is inferred.
+Focused database/artifact checks: 45 passed, no skips/failures/errors, 4.264 seconds.
+Independent read-only static review found no actionable scoped issue. The cases
+cover one FK relationship at four migration heads, not four FK shapes, and do not
+prove historical-file compatibility or populated portfolio-lineage equality.
+Current-version backup admission and all readiness/default boundaries persist.
+No real database/backup access, archive, migration, collection or push occurred.
+
+The isolated full code/test suite passed 5378 tests with six skips and no
+failures/errors (581.109 seconds). JUnit SHA-256:
+`4449059d7039e5b16c796cac54df067e5659edad8b435a25963a2d25ea3f73dc`.
+Ruff, mypy (328 source files), 189 governance checks and whitespace checks pass.
+Final handoff text was completed after collection; this is not verification of
+an exact final publication tree, production readiness or milestone acceptance.
 
 The installed `tong-quant` console command and `python -m tong_quant` support:
 

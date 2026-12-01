@@ -17,6 +17,109 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Legacy Restore Foreign-Key Regression: December 2
+
+Four new synthetic cases call the public restore entry point with one orphan
+provider-check relationship across migration heads 0007, 0008, 0009 and 0010.
+SQLite integrity, migration/checksum/prefix/definition/credential checks are
+otherwise valid; each source is rejected before the copy helper runs, with no
+destination database or temporary copy and unchanged source bytes/audit hash.
+The valid 0.8.2 case additionally preserves a nondefault scheduled origin and
+synthetic reference through the isolated migration. Fixture connections now
+close before source byte pins so delayed WAL checkpointing cannot falsify the
+source-preservation assertion. No runtime, schema or migration changes are added.
+
+The related database/artifact files pass 45 tests, no skips/failures/errors
+(4.264 seconds). The isolated full code/test run passed 5378 tests with six skips,
+no failures/errors (581.109 seconds). Ruff, mypy (328 files), 189 governance and
+whitespace checks pass. Independent read-only static review found no actionable
+issue. Final handoff text was completed after collection; this is not exact final
+publication-candidate verification. Details are in the deployment runbook.
+This closes the explicitly recorded legacy-FK test gap, not real-file recovery,
+populated portfolio-lineage content equality, all FK shapes or source approval.
+The larger encrypted destination and reviewed legacy archive procedure remain
+open; no private database, backup or broker was accessed. No execution,
+notification, PIT, production readiness, commit or push change.
+
+### Version 0.8.2 Isolated Restore Compatibility: December 1
+
+Read-only recovery preflight checked seven explicitly mapped local databases and
+65 registered-artifact observations, all with matching retained bytes. Six sources
+remain schema 0.8.2 / 0010 and one is current 0.8.3 / 0011. SQLite integrity is ok,
+foreign-key violations are zero, and migration checksums/definition checks pass;
+the six old sources correctly fail the complete current-version audit. Ninety-three
+explicit DB/sidecar/artifact path pins, including missing sidecar observations,
+match before/after; this is not an atomic cross-store snapshot or full inventory.
+
+The current restore allowlist omitted 0.8.2 despite retaining the 0010 fingerprint.
+A synthetic 0010 case reproduced rejection while three older supported cases
+passed. The scoped repair admits 0.8.2 only through all existing integrity,
+foreign-key, checksum, prefix, fingerprint, definition and credential-column gates;
+migration still affects a new isolated copy only. Current-version create_backup
+continues to reject legacy sources. No original DB, old backup or schema checksum
+was rewritten, and no real restore was attempted. Forty-one focused engineering/
+artifact cases pass (3.858 seconds). Independent two-file read-only review found
+no actionable issue; populated portfolio lineage/nondefault provider-value and
+explicit legacy-FK rejection coverage remain narrower than complete acceptance.
+
+The isolated code/test run passed 5374 tests with six skipped, no failures/errors
+(563.072 seconds); Ruff, mypy (328 files), 189 governance and whitespace checks
+pass. Documentation was completed after collection; this is not exact final
+publication-candidate verification or acceptance of the seven real sources.
+
+The larger encrypted destination is still needed. This repair does not implement
+a legacy archival-snapshot API, archive old-source bytes, prove cross-schema
+business-content equality, or finish recovery/source/PIT/strategy acceptance.
+No readiness/default change, commit or push. See the deployment runbook.
+
+### Mounted Encrypted Destination Capacity: December 1
+
+The historical sparsebundle is now mounted: hdiutil's exact-image metadata binds
+it to the expected mount point and reports image-encrypted=true. Filesystem
+metadata reports 67,067,904 total bytes and 28,213,248 available bytes. A bounded,
+no-symlink-following metadata scan of the project's data directory observes 220
+regular files with 135,425,998 apparent bytes. No file contents were read or copied
+by that scan. This is not a complete recovery manifest or live SQLite size bound.
+The existing destination lacks space even for that observed directory's apparent
+bytes, before snapshot/restore overhead; no current backup/recovery is accepted.
+
+Unlock is no longer the immediate blocker. Owner preparation of a larger separate
+encrypted destination is required; keep the old image intact, with no automatic
+resize, overwrite or deletion. A 2 GB sparsebundle is a proposed initial capacity,
+not a measured complete recovery requirement or reservation. After local creation
+and unlock, recheck exact image/encryption/free space and the full explicit source
+inventory before any new SQLiteBackupService snapshot/isolated restore. No password
+is requested, no backup was written and no source/PIT/trading readiness changed.
+
+### Parent-Crash And Live-Child Ownership Regression: December 1
+
+Two new synthetic separate-process cases exercise the previously open combined
+parent-crash/live-fork-child boundary of the prepared local lock. The contender
+first observes BUSY, kills/reaps its directly owned holder, and proves the fork
+child is still responsive over a separate pipe. With the existing callback, the
+contender can reacquire the same unchanged coordinator while that child is alive.
+A deliberately disabled copied-descriptor close instead preserves BUSY, showing
+the assertion is sensitive to the inheritance defect. After child shutdown both
+cases reacquire without deleting/replacing/re-pinning the coordinator.
+
+The complete related ownership file passes 25 tests (5.950 seconds), with no
+skips/failures/errors. Runtime/API/version/schema/defaults are unchanged; all
+coordinators are temporary synthetic fixtures. Independent review found a stalled
+fork callback could bypass EOF cleanup. A test-only hard lifetime alarm registered
+before ownership import now also bounds that path; a third forced-stall/handshake-
+timeout case verifies it. Test teardown uses pipe EOF, bounded direct-child
+communication and direct-holder termination, not process-group signals or a
+production recovery mechanism. This is not proof of descendant
+reaping, stopped transport, safe retry or full supervisor crash acceptance.
+See docs/prepared-resource-ownership-2026-11-05.md for scope and remaining gates.
+The full suite passed 5372 tests with six skips (609.676 seconds), but collected
+before this final test-harness repair and third case; it cannot replace the final
+25-case focused run or exact publication-candidate checks. Ruff, mypy (328 files),
+189 governance checks and whitespace checks pass. Independent read-only follow-up
+closed the timeout-cleanup finding with no other actionable scoped issue.
+No provider/private database/backup access, worker activation, source/PIT/method
+admission, package acceptance or GitHub push is performed by this slice.
+
 ### Current-Mac Clean Installation: December 1
 
 A new Python 3.12 environment without system/user site packages installed the

@@ -1027,8 +1027,13 @@ one cooperative inode, not all DB/artifact/cache resources, capacity or capture
 permission. No existing entry point is integrated. Namespace failure latches the
 token invalid; uncertain close quarantines the process until retirement/restart.
 Fork callbacks close only this module's copied descriptors without LOCK_UN;
-they do not terminate children or make the entire supervisor crash-safe. Resource
-mapping/order/group acquisition and broader shutdown tests remain required.
+they do not terminate children or make the entire supervisor crash-safe. The
+December 1 synthetic separate-process regression kills a holder while its fork
+child remains responsive: normal callback closure permits a contender, while a
+deliberately retained copied descriptor keeps BUSY. Neither reacquisition nor
+child responsiveness permits automatic retry or late-result admission. Resource
+mapping/order/group acquisition and broader shutdown tests remain required;
+this test does not implement a supervisor or prove descendant reaping.
 
 The November 4 GitHub review blocked old candidate 8794b57 after an exact-source
 rollback-deletion reproduction. The working repair's pass does not qualify the
@@ -1530,6 +1535,16 @@ with acceptance of WP-LAUNCH-001, Paper, PIT or live operation.
 - Restore drills must use a separate new path. Never overwrite or migrate an
   active source database during recovery testing, and keep backups on an
   approved encrypted volume with no credentials in command arguments.
+- December 1 restores admit fingerprinted 0.8.2 through all existing legacy
+  integrity gates; this repairs a missing allowlist entry, not historical source
+  acceptance. create_backup still requires current schema. Never bypass that
+  gate or treat a migrated copy as an original-schema archive; full cross-schema
+  business-content equality and real encrypted recovery remain separate.
+- December 2 synthetic regressions reject one orphan provider-check FK before
+  copying across four supported historical migration heads and preserve a
+  nondefault 0.8.2 provider origin. Close fixture connections before byte pins;
+  do not confuse SQLite checkpoint timing with a runtime restore mutation.
+  These cases do not authenticate historical files or all FK/content shapes.
 - Audit registered provider artifact bytes with the database's explicit storage
   root before and after migration to another device. A registry/file hash match
   is not a full backup, source authentication or PIT approval; unregistered rule

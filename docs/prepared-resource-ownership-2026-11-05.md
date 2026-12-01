@@ -66,9 +66,57 @@ but close-on-exec alone is not a safeguard for fork without exec.
 These hooks do not close other libraries' SQLite/cache descriptors, kill a child,
 make arbitrary signal-handler/fork use safe, or prove all supervisor crash paths.
 Real tests separately exercise child invalidation/descriptor closure, preservation
-of the parent's lock, ordinary release and holder-crash release. The combined
-parent-crash/long-lived-child case and broader supervisor shutdown/timeout handling
-remain required before collector acceptance.
+of the parent's lock, ordinary release and holder-crash release. The December 1
+follow-up below adds the combined parent-crash/live-child case. Broader supervisor
+shutdown/timeout handling remains required before collector acceptance.
+
+### December 1: Parent Crash With A Responsive Fork Child
+
+Two synthetic separate-process cases now cover the previously missing combined
+case. A directly owned subprocess acquires the prepared inode and forks a child.
+Pipe handshakes establish ownership and child readiness, without sleeps. The
+independent test contender verifies BUSY while the parent lives, kills and reaps
+that parent, then queries the surviving child over a separate command/event pipe.
+
+With the existing fork callback, the contender reacquires and validates the same
+pin while the child replies to another liveness query. With a test-only mutation
+that deliberately leaves the copied descriptor open, contention remains BUSY
+after the parent dies. This sensitivity control is not a production mode or
+runtime change. Both cases preserve the coordinator's bytes and reviewed pins;
+neither deletion nor automatic re-pinning creates availability. After child
+shutdown the contender reacquires in both cases, and its local registry is empty.
+
+Teardown closes the sole command writer so EOF ends a child that reached its read
+loop, terminates only the directly owned holder if still alive, and bounds
+communication with that holder to 20 seconds. Independent review identified that
+a stalled fork callback could prevent reaching the loop. The test harness now
+registers its own child lifetime alarm before importing ownership, so it arms
+before ownership's callback runs; the holder also has a lifetime alarm. Default
+SIGALRM termination bounds the normal fixture to ten seconds, or two seconds for
+the forced-stall fixture, independently of the command loop. These are test-only
+bounds, not capture/transport deadlines or production signal handling.
+
+A third case deliberately stalls the copied-descriptor callback, waits for its
+stall handshake, then forces a missing-readiness handshake timeout. Context exit
+still completes bounded direct-holder communication after the child's alarm,
+and the coordinator can be reacquired without replacement. The descendant inherits stderr,
+so direct-holder communication also waits for that pipe to close; it is not an
+OS-level descendant wait/reaping proof. No process-group signalling or production
+cleanup/recovery API is introduced. Complete final related file: 25 passed, no
+skips, failures or errors, 5.950 seconds on the current local environment. The
+full suite passed 5372 tests with six skips (609.676 seconds), but collected before
+this last harness repair and third case; it cannot substitute for the final
+focused run or exact final publication-candidate verification. Ruff, mypy (328
+files), 189 governance checks and whitespace checks pass. Independent read-only
+follow-up closed the timeout finding without another actionable scoped issue.
+
+This verifies only copied-lock lifetime. A surviving child is not necessarily a
+stopped transport; successful reacquisition cannot authorize a new download,
+automatic retry or acceptance of late output. Full resource-set mapping, bounded
+transport shutdown, lease/handoff fencing and broader crash/recovery acceptance
+remain required. No provider, real archive, SQLite database or broker is involved;
+runtime/defaults, schema, PIT UNSUITABLE and production NOT_READY remain unchanged.
+Focused engineering checks are not final publication or strategy evidence.
 
 ## Integration Boundaries
 

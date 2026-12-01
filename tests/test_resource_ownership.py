@@ -4,6 +4,7 @@ import errno
 import os
 import pickle
 import selectors
+import signal
 import subprocess
 import sys
 from contextlib import contextmanager, suppress
@@ -322,3 +323,137 @@ def test_fork_child_closes_inherited_lock_and_cannot_unlock_parent(prepared):
         manager.__exit__(None, None, None)
     with hold_resource_lock(prepared) as after:
         assert after.validate() is None
+
+
+_FORKED_HOLDER = """
+import os
+import signal
+import sys
+from pathlib import Path
+mode = sys.argv[5]
+def arm_lifetime_bound():
+    signal.signal(signal.SIGALRM, signal.SIG_DFL)
+    signal.alarm(2 if mode == 'stall-child-callback' else 10)
+# Register before importing ownership: a later fork callback may itself stall.
+os.register_at_fork(after_in_child=arm_lifetime_bound)
+arm_lifetime_bound()
+from tong_quant.data import resource_ownership as ownership
+pin = ownership.inspect_prepared_lock(Path(sys.argv[1]))
+assert pin.identity_hash == sys.argv[2]
+commands, events = int(sys.argv[3]), int(sys.argv[4])
+with ownership.hold_resource_lock(pin):
+    os.write(events, b'H\\n')
+    if mode == 'retain-copied-descriptor':
+        ownership._close_state = lambda state: True
+    elif mode == 'stall-child-callback':
+        def stall(state):
+            os.write(events, b'S\\n')
+            while True:
+                signal.pause()
+        ownership._close_state = stall
+    child = os.fork()
+    if child == 0:
+        os.write(events, b'R\\n')
+        while True:
+            command = os.read(commands, 1)
+            if command == b'?':
+                os.write(events, b'A\\n')
+            elif command == b'X':
+                os.write(events, b'X\\n')
+                os._exit(0)
+            else:
+                os._exit(2)
+    os.close(commands)
+    while True:
+        signal.pause()
+"""
+
+
+def _read_fork_event(descriptor, expected, timeout=20):
+    with selectors.DefaultSelector() as selector:
+        selector.register(descriptor, selectors.EVENT_READ)
+        assert selector.select(timeout=timeout), "fork/crash handshake timed out"
+    assert os.read(descriptor, 2) == expected
+
+
+@contextmanager
+def _forked_holder(prepared, mode):
+    commands_read, commands_write = os.pipe()
+    events_read, events_write = os.pipe()
+    process = None
+    try:
+        process = subprocess.Popen(
+            [sys.executable, "-u", "-c", _FORKED_HOLDER, str(prepared.path),
+             prepared.identity_hash, str(commands_read), str(events_write),
+             mode],
+            cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE, pass_fds=(commands_read, events_write),
+            start_new_session=True,
+        )
+        os.close(commands_read)
+        commands_read = -1
+        os.close(events_write)
+        events_write = -1
+        yield process, commands_write, events_read
+    finally:
+        # EOF handles the read loop; the pre-import alarm also bounds stalled callbacks.
+        os.close(commands_write)
+        try:
+            if process is not None:
+                if process.poll() is None:
+                    process.kill()
+                process.communicate(timeout=20)
+        finally:
+            for descriptor in (commands_read, events_read, events_write):
+                if descriptor >= 0:
+                    os.close(descriptor)
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="local POSIX fork contract")
+@pytest.mark.parametrize("retain_descriptor", [False, True])
+def test_parent_crash_with_live_fork_child_does_not_leave_copied_ownership(
+    prepared, retain_descriptor,
+):
+    mode = "retain-copied-descriptor" if retain_descriptor else "normal"
+    with _forked_holder(prepared, mode) as (process, commands_write, events_read):
+        _read_fork_event(events_read, b"H\n")
+        _read_fork_event(events_read, b"R\n")
+        with pytest.raises(ResourceLockError) as busy, hold_resource_lock(prepared):
+            pytest.fail("the live parent must retain exclusive ownership")
+        assert busy.value.code is ResourceLockErrorCode.BUSY
+        process.kill()
+        assert process.wait(timeout=20) == -signal.SIGKILL
+        os.write(commands_write, b"?")
+        _read_fork_event(events_read, b"A\n")
+        if retain_descriptor:
+            # Sensitivity control: a copied open description outlives its killed parent.
+            with pytest.raises(ResourceLockError) as busy, hold_resource_lock(prepared):
+                pytest.fail("the deliberately retained descriptor must still exclude a contender")
+            assert busy.value.code is ResourceLockErrorCode.BUSY
+        else:
+            with hold_resource_lock(prepared) as recovered:
+                assert recovered.validate() is None
+                os.write(commands_write, b"?")
+                _read_fork_event(events_read, b"A\n")
+        assert prepared == inspect_prepared_lock(prepared.path)
+        assert prepared.path.read_bytes() == b""
+        os.write(commands_write, b"X")
+        _read_fork_event(events_read, b"X\n")
+    with hold_resource_lock(prepared) as after_child_exit:
+        assert after_child_exit.validate() is None
+    assert not ownership._states
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="local POSIX fork contract")
+def test_fork_callback_stall_is_lifetime_bounded_on_handshake_failure(prepared):
+    with (
+        pytest.raises(AssertionError, match="fork/crash handshake timed out"),
+        _forked_holder(prepared, "stall-child-callback") as (_, _, events_read),
+    ):
+        _read_fork_event(events_read, b"H\n")
+        _read_fork_event(events_read, b"S\n")
+        _read_fork_event(events_read, b"R\n", timeout=0.05)
+    assert prepared == inspect_prepared_lock(prepared.path)
+    with hold_resource_lock(prepared) as recovered:
+        assert recovered.validate() is None
+    assert not ownership._states
