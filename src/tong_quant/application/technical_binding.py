@@ -14,7 +14,8 @@ from tong_quant.domain.enums import AssetType
 from tong_quant.domain.models import require_timezone
 from tong_quant.research.technical.diagnostics import technical_diagnostics
 from tong_quant.research.technical.indicators import TechnicalParameters
-from tong_quant.version import TECHNICAL_DISPLAY_BINDING_VERSION
+from tong_quant.research.trend import TrendResearchModule
+from tong_quant.version import TECHNICAL_DISPLAY_BINDING_VERSION, TREND_DISPLAY_BINDING_VERSION
 
 
 def _hash(value: object) -> str:
@@ -103,4 +104,51 @@ def verify_technical_binding(
         financial_input_json(expected)
     ):
         raise ValueError("technical display binding mismatch")
+    return expected
+
+
+def build_trend_binding(
+    document: Mapping[str, Any], snapshot: GlobalPriceInputs,
+    parameters: TechnicalParameters, trend_module: TrendResearchModule,
+) -> dict[str, Any]:
+    """Bind price geometry to the same original rows, not just a caller's self-hash."""
+    daily = verify_technical_binding(document, snapshot, parameters)
+    if type(trend_module) is not TrendResearchModule:
+        raise ValueError("trend binding requires the explicit trend module")
+    trend_module.__post_init__()
+    recomputed = trend_module.price_observations(snapshot.bars, as_of=snapshot.as_of)
+    supplied = document.get("trend_price_observations")
+    if not isinstance(supplied, Mapping) or financial_input_json(dict(supplied)) != (
+        financial_input_json(recomputed)
+    ):
+        raise ValueError("trend binding observation recomputation mismatch")
+    body = {
+        "model_version": TREND_DISPLAY_BINDING_VERSION,
+        "subject": snapshot.subject, "market": snapshot.market.value,
+        "as_of": snapshot.as_of.astimezone(UTC).isoformat(),
+        "technical_binding_hash": daily["binding_hash"],
+        "source_bars_content_hash": daily["source_bars_content_hash"],
+        "supplied_daily_row_count": len(snapshot.bars),
+        "trend_parameters_json": recomputed["parameters_json"],
+        "trend_observation_hash": recomputed["input_hash"],
+        "trend_observation_content_hash": _hash(recomputed),
+        "status": recomputed["status"],
+        "research_only": True, "source_qualified": False, "pit_qualified": False,
+        "scoring_authorized": False, "validation_authorized": False,
+        "historical_replay_eligible": False, "holding_management_authorized": False,
+        "execution_authorized": False, "four_confirmations_complete": False,
+    }
+    return {**body, "binding_hash": _hash(body)}
+
+
+def verify_trend_binding(
+    document: Mapping[str, Any], snapshot: GlobalPriceInputs,
+    parameters: TechnicalParameters, trend_module: TrendResearchModule,
+) -> dict[str, Any]:
+    expected = build_trend_binding(document, snapshot, parameters, trend_module)
+    supplied = document.get("trend_binding")
+    if not isinstance(supplied, Mapping) or financial_input_json(dict(supplied)) != (
+        financial_input_json(expected)
+    ):
+        raise ValueError("trend display binding mismatch")
     return expected

@@ -51,6 +51,20 @@ relaxed by this statement, and a losing trade cannot silently change its horizon
 
 ## Current implementation slice
 
+November 30 opt-in `--trend-binding` closes the caller-self-hash-only boundary
+for newly bound trend price/volume observations: original source rows, explicit
+module parameters and the daily binding are recomputed at both build and render.
+It requires existing daily binding plus trend observations, preserves all legacy
+outputs and cannot capture, score, validate or authorize holding/trading. Missing,
+failed, stale, suspended and insufficient inputs keep their states. Isolated code
+checks pass 5370 tests with six skipped (637.877 seconds); the final parameter
+negative-case strengthening is separately verified by 14 CLI cases (34.030 seconds).
+Twelve real baseline/candidate stdout comparisons preserve old bytes. Ruff,
+mypy (328 files), governance (189) and whitespace checks pass; independent static
+review closed the test masking gap. Documentation records follow the run; this
+is not exact final publication verification, source authentication, strategy
+evidence, commit/push or November 30 delivery acceptance. See the tracker audit.
+
 November 25 test-only follow-up adds six US/HK/MY combined-reader failure/recovery
 sequences. A later successful retained capture cannot rewrite an earlier failed
 digest, make the failed previous side comparable, erase another component's

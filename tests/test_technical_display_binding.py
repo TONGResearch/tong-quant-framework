@@ -10,13 +10,14 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from tong_quant.application.equity_note import render_equity_note
-from tong_quant.application.technical_binding import build_technical_binding
+from tong_quant.application.technical_binding import build_technical_binding, build_trend_binding
 from tong_quant.data.financial_inputs import financial_input_json
 from tong_quant.data.global_price_inputs import GlobalPriceInputs
 from tong_quant.domain.enums import AssetType, Market
 from tong_quant.domain.models import Bar, Instrument
 from tong_quant.research.technical.diagnostics import technical_diagnostics
 from tong_quant.research.technical.indicators import TechnicalParameters
+from tong_quant.research.trend import TrendResearchModule
 from tong_quant.version import EQUITY_BOUND_NOTE_VERSION, TECHNICAL_DISPLAY_BINDING_VERSION
 
 AT = datetime(2026, 11, 8, 9, 18, 31, tzinfo=UTC)
@@ -247,3 +248,100 @@ def test_binding_builder_cannot_label_admitted_or_nonresearch_document(field, va
     document[field] = value
     with pytest.raises(ValueError, match="unqualified research"):
         build_technical_binding(source, PARAMETERS, document)
+
+
+def _trend_bound(source, module=None):
+    module = module or TrendResearchModule()
+    document = _bound(source)
+    document["trend_price_observations"] = module.price_observations(
+        source.bars, as_of=source.as_of)
+    document["trend_binding"] = build_trend_binding(document, source, PARAMETERS, module)
+    return document
+
+
+@pytest.mark.parametrize("mode", ["observed", "missing", "latest_failure", "stale",
+                                  "suspended", "duplicate", "short"])
+def test_trend_binding_preserves_original_rows_blockers_and_legacy_bytes(mode):
+    source = _snapshot(empty=mode in {"missing", "latest_failure", "stale"})
+    if mode in {"latest_failure", "stale"}:
+        source = replace(source, status="latest_batch_failed" if mode == "latest_failure"
+                         else "stale_observation")
+    if mode == "suspended":
+        source = replace(source, bars=(*source.bars[:-1], replace(
+            source.bars[-1], is_suspended=True)))
+    elif mode == "duplicate":
+        source = replace(source, bars=(*source.bars, source.bars[-1]))
+    elif mode == "short":
+        source = replace(source, bars=source.bars[:5])
+    document = _trend_bound(source)
+    original = financial_input_json(document)
+    note = render_equity_note(document, technical_source=source,
+        technical_parameters=PARAMETERS, trend_module=TrendResearchModule())
+    assert "海龟观测原始行情绑定" in note and "四确认仍未齐" in note
+    assert financial_input_json(document) == original
+    receipt = document["trend_binding"]
+    assert receipt["supplied_daily_row_count"] == len(source.bars)
+    assert receipt["source_qualified"] is receipt["holding_management_authorized"] is False
+    assert receipt["four_confirmations_complete"] is False
+    legacy = deepcopy(document)
+    legacy.pop("trend_binding")
+    assert "海龟观测原始行情绑定" not in _render(legacy, source)
+    if mode != "observed" and mode != "duplicate":
+        assert document["trend_price_observations"]["strict_breakout_observed"] is None
+
+
+@pytest.mark.parametrize("key,value", [
+    ("prior_channel_high", 1.0), ("latest_close", 999.0),
+    ("volume_ratio", 99.0), ("atr", 0.01), ("strict_breakout_observed", True),
+    ("market_sentiment_confirmation", True), ("four_confirmations_complete", True),
+    ("status", "MISSING"), ("parameters_json", "{}"),
+])
+def test_rehashed_forged_trend_and_binding_cannot_replace_recomputation(key, value):
+    source = _snapshot()
+    document = _trend_bound(source)
+    trend = document["trend_price_observations"]
+    assert trend[key] != value
+    trend[key] = value
+    body = {k: v for k, v in trend.items() if k != "input_hash"}
+    trend["input_hash"] = sha256(financial_input_json(body).encode()).hexdigest()
+    document["trend_binding"]["trend_observation_hash"] = trend["input_hash"]
+    document["trend_binding"]["trend_observation_content_hash"] = sha256(
+        financial_input_json(trend).encode()).hexdigest()
+    document["trend_binding"] = _rehash(document["trend_binding"])
+    with pytest.raises(ValueError, match="observation recomputation mismatch"):
+        render_equity_note(document, technical_source=source,
+            technical_parameters=PARAMETERS, trend_module=TrendResearchModule())
+
+
+@pytest.mark.parametrize("key,value", [
+    ("source_qualified", True), ("execution_authorized", 0),
+    ("supplied_daily_row_count", 999), ("technical_binding_hash", "f" * 64),
+    ("source_bars_content_hash", "f" * 64), ("model_version", "forged"),
+])
+def test_rehashed_trend_receipt_changes_are_rejected(key, value):
+    source = _snapshot()
+    document = _trend_bound(source)
+    document["trend_binding"][key] = value
+    document["trend_binding"] = _rehash(document["trend_binding"])
+    with pytest.raises(ValueError, match="trend display binding mismatch"):
+        render_equity_note(document, technical_source=source,
+            technical_parameters=PARAMETERS, trend_module=TrendResearchModule())
+
+
+def test_trend_binding_requires_both_bindings_and_actual_original_module_parameters():
+    source = _snapshot()
+    document = _trend_bound(source)
+    with pytest.raises(ValueError, match="both parameters"):
+        _render(document, source)
+    with pytest.raises(ValueError, match="observation recomputation mismatch"):
+        render_equity_note(document, technical_source=source,
+            technical_parameters=PARAMETERS, trend_module=TrendResearchModule(breakout_period=10))
+    no_receipt = deepcopy(document)
+    no_receipt.pop("trend_binding")
+    with pytest.raises(ValueError, match="explicit binding receipt"):
+        render_equity_note(no_receipt, technical_source=source,
+            technical_parameters=PARAMETERS, trend_module=TrendResearchModule())
+    no_daily = deepcopy(document)
+    no_daily.pop("technical_binding")
+    with pytest.raises(ValueError):
+        build_trend_binding(no_daily, source, PARAMETERS, TrendResearchModule())

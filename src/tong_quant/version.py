@@ -61,6 +61,8 @@ RESEARCH_CONFIDENCE_VERSION = "research-confidence-v2-utc"
 EQUITY_NOTE_VERSION = "equity-diagnostic-note-v2-utc-context"
 TECHNICAL_DISPLAY_BINDING_VERSION = "daily-technical-display-binding-v1"
 EQUITY_BOUND_NOTE_VERSION = "equity-diagnostic-note-v8-technical-binding"
+TREND_DISPLAY_BINDING_VERSION = "trend-display-binding-v1"
+EQUITY_TREND_BOUND_NOTE_VERSION = "equity-diagnostic-note-v9-trend-binding"
 EQUITY_CHANGE_DIGEST_VERSION = "equity-daily-change-digest-v1"
 ACADEMIC_SHOWCASE_VERSION = "academic-readonly-showcase-v1"
 EQUITY_PERIOD_CHANGE_DIGEST_VERSION = "equity-change-digest-v2-period-context"
@@ -263,6 +265,8 @@ __all__ = [
     "EQUITY_NOTE_VERSION",
     "TECHNICAL_DISPLAY_BINDING_VERSION",
     "EQUITY_BOUND_NOTE_VERSION",
+    "TREND_DISPLAY_BINDING_VERSION",
+    "EQUITY_TREND_BOUND_NOTE_VERSION",
     "EQUITY_CHANGE_DIGEST_VERSION",
     "ACADEMIC_SHOWCASE_VERSION",
     "EQUITY_PERIOD_CHANGE_DIGEST_VERSION",

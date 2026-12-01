@@ -2,7 +2,88 @@
 
 Scope: offline research-host installation and diagnostics only. This is not
 authorization to run Paper Trading, brokers, live execution or allocation.
-Framework 0.8.0; schema 0.8.2; PIT UNSUITABLE; production NOT_READY.
+Framework 0.8.0; schema 0.8.3; PIT UNSUITABLE; production NOT_READY.
+Migration head: 0011_refresh_ledger. Dated observations below retain their
+original versions and are not retroactively upgraded.
+
+## Current-Mac Clean Installation - 2026-12-01
+
+This bounded WP-LAUNCH-001 check used a new Python 3.12 environment on the
+owner's current Mac, without system site packages, editable installs or user-site
+imports. An explicit official PyPI index supplied the four hash-locked build
+tools and 35 hash-locked runtime dependencies. The approved jsonpath source
+archive was built with those pinned tools and --no-build-isolation; other
+dependencies retained their locked artifact checks. No pins were changed.
+The superseding run used an allowlisted environment rather than inheriting
+host credential variables. PIP_CONFIG_FILE=/dev/null and an asserted empty
+isolated pip configuration disabled extra configured package locations. Retained
+pip installation reports recorded all four build and 35 runtime downloads from
+HTTPS files.pythonhosted.org URLs, with no URL credentials. Integrity/source
+location evidence is not an audit of upstream source-build behavior.
+
+The build input was an isolated Git archive of
+`41a43f61b65c56903af390a79765b4d1ed270293` plus the exact ten-file working diff
+(November 30 code and initial installation handoff), checked against the original
+before use. The directory deliberately
+contained no Git metadata or private data. It is not a clean committed release.
+
+| Identity | SHA-256 |
+| --- | --- |
+| Applied working diff | `c8382f00302133247381549ae409798fa1d89a6b8684b7a0ac93cb3163a08272` |
+| Built framework wheel | `5c09d7b7f45168b25ed072542b328279a0cd2d3e6d8972c0963338a164d27fe6` |
+| Runtime dependency manifest | `34d2939495101ff0d519a0db7ab2f3d8e4b98c1c829d322bbcb7ec22cb9c29b3` |
+
+The framework wheel was installed with its own hash and --no-deps --no-index.
+pip check passed; the existing native lock verifier reported artifact_integrity
+and environment_matches true with no mismatched packages. The package origin
+was beneath the new environment, all 288 installed Python files were byte-equal
+to the frozen source, and both trend-binding entry points were importable.
+This verifies install/origin/content, not their economic effectiveness or a
+fresh full regression run. No source-build bit reproducibility is claimed.
+
+Installed status ran from outside the source and exited 0 with execution and
+notifications disabled. Installed preflight exited 2, with 11 of 15 checks
+passing. The four retained blockers were git_identity_unavailable,
+checkout_dirty_or_unavailable, source_not_bound_to_commit and
+database_missing_or_integrity_failed. These were expected for a source-only
+archive without a supplied database, not waived checks. Governance, dependency
+lock, runtime/source matching and safe configuration checks passed. A database
+audit hash in the failed report is not proof of a restored or present database.
+
+Temporary install receipts, wheel and the full preflight remain outside Git;
+they contain no copied private database or raw provider files. The original
+project HEAD/diff were unchanged by the installation experiment. This handoff
+documentation was written afterward, so the recorded diff/wheel are not the
+final publication tree. Neither a release commit nor remote CI is claimed.
+The initial scratch installation had no retained download origins and inherited
+non-Python/pip environment variables. Independent static review identified those
+two limitations; the allowlisted/report-retaining run above supersedes it. There
+is no evidence that credentials were present or leaked, and no such exposure is
+claimed as a completed security audit. The original initial-run receipts remain
+separate, not rewritten into the superseding record.
+
+Focused unchanged deployment/lock regressions passed 44 tests with no skips,
+failures or errors (1.673 seconds) in the development environment. Ruff, mypy
+(328 files), 189 governance checks and whitespace checks passed. They are not
+a fresh full suite or tests run inside the new runtime-only environment.
+
+### Encrypted Recovery Still Needs Owner Action
+
+A November 30 metadata check found the historical iCloud sparsebundle named
+TongQuantEvidenceBackup.sparsebundle and reported encrypted=YES. It was not
+mounted at that check. This qualifies the earlier "no prepared location"
+statement; it does not establish a usable current backup destination. The owner
+must unlock it through the local system dialog, never through chat or command
+arguments. Do not recreate, overwrite or resize that image automatically.
+
+After unlock, recheck the exact mounted image identity, encryption, available
+capacity and current recovery inventory before any private-data copy. The
+October 18 approximately 64 MiB capacity and recovery drill are historical, not
+current measurements. Use SQLiteBackupService and a new approved encrypted
+directory, then verify database and separately inventoried evidence recovery;
+never filesystem-copy a live database. No new backup, restore or iCloud upload
+verification was performed in this installation check. U5, PIT and production
+readiness remain unaccepted; GitHub code sync is not encrypted evidence backup.
 
 ## What Is Implemented
 

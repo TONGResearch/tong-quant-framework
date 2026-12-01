@@ -95,6 +95,57 @@ def test_technical_binding_capture_is_rejected_before_database_creation(tmp_path
 
 
 @pytest.mark.parametrize("scope", SCOPES)
+@pytest.mark.parametrize("state", ["observed", "missing", "latest_failure"])
+def test_trend_binding_cli_recomputes_retained_sources_without_writing(foundation, scope, state):
+    cutoff = NOW
+    if state != "missing":
+        _ingest(foundation, scope=scope)
+    if state == "latest_failure":
+        cutoff += timedelta(seconds=1)
+        _ingest(foundation, YahooSnapshotCapture(None, "provider_unavailable"), scope, cutoff)
+    store, artifacts = foundation
+    args = [sys.executable, "scripts/inspect_global_technical.py", "--market", scope[0].value,
+        "--symbol", scope[1], "--database", str(store.path), "--artifact-root", str(artifacts.root),
+        "--as-of", cutoff.isoformat(), "--technical-binding", "--trend-observations"]
+    before = store.path.read_bytes()
+    artifact_pins = {p.relative_to(artifacts.root): p.read_bytes()
+                     for p in artifacts.root.rglob("*") if p.is_file()}
+    baseline = subprocess.run(args, capture_output=True, text=True)
+    first = subprocess.run([*args, "--trend-binding"], capture_output=True, text=True)
+    second = subprocess.run([*args, "--trend-binding"], capture_output=True, text=True)
+    markdown = subprocess.run([*args, "--trend-binding", "--format", "markdown"],
+                              capture_output=True, text=True)
+    assert baseline.returncode == first.returncode == second.returncode == markdown.returncode == 2
+    assert first.stdout == second.stdout
+    document = json.loads(first.stdout)
+    receipt = document.pop("trend_binding")
+    assert document == json.loads(baseline.stdout)
+    assert receipt["subject"] == scope[1] and receipt["execution_authorized"] is False
+    assert "海龟观测原始行情绑定" in markdown.stdout
+    assert store.path.read_bytes() == before
+    assert artifact_pins == {p.relative_to(artifacts.root): p.read_bytes()
+                             for p in artifacts.root.rglob("*") if p.is_file()}
+    assert store.table_count("research_reports") == store.table_count("signals") == 0
+
+
+@pytest.mark.parametrize("options,with_cutoff", [([], True), (["--technical-binding"], True),
+    (["--trend-observations"], True), (["--technical-binding", "--trend-observations"], False),
+    (["--technical-binding", "--trend-observations", "--capture"], True)])
+def test_incomplete_trend_binding_options_reject_before_resource_creation(
+    tmp_path, options, with_cutoff,
+):
+    database, raw = tmp_path / "absent.sqlite3", tmp_path / "raw"
+    cutoff = ["--as-of", NOW.isoformat()] if with_cutoff else []
+    result = subprocess.run([sys.executable, "scripts/inspect_global_technical.py",
+        "--market", "us", "--symbol", "MSFT", "--database", str(database),
+        "--artifact-root", str(raw), "--trend-binding", *cutoff, *options],
+        capture_output=True, text=True)
+    assert result.returncode == 2 and result.stdout == ""
+    assert "read-only" in result.stderr
+    assert not database.exists() and not raw.exists()
+
+
+@pytest.mark.parametrize("scope", SCOPES)
 def test_holding_cli_is_opt_in_offline_and_keeps_old_inputs(foundation, tmp_path, scope):
     _ingest(foundation, scope=scope)
     store, artifacts = foundation

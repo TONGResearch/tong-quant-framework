@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from tong_quant.application.calendar_review import read_nasdaq_price_review
 from tong_quant.application.equity_note import render_equity_note
 from tong_quant.application.holding_review import build_holding_review, parse_holding_context
-from tong_quant.application.technical_binding import build_technical_binding
+from tong_quant.application.technical_binding import build_technical_binding, build_trend_binding
 from tong_quant.config.settings import load_settings
 from tong_quant.core.security import reject_sensitive_structure
 from tong_quant.data.artifacts import FileSystemArtifactStore
@@ -89,6 +89,8 @@ def main() -> None:
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--technical-binding", action="store_true",
                         help="read-only recomputation binding daily diagnostics to original prices")
+    parser.add_argument("--trend-binding", action="store_true",
+                        help="recompute trend geometry from the daily-bound source")
     parser.add_argument("--holding-context", type=Path,
                         help="read-only local owner annotation, not verified broker positions")
     parser.add_argument("--trend-observations", action="store_true",
@@ -156,6 +158,12 @@ def main() -> None:
             parser.error("one database requires one explicit artifact root")
     if args.technical_binding and args.capture:
         parser.error("technical binding is read-only; capture separately")
+    if args.trend_binding and (
+        args.capture or args.as_of is None
+        or not args.technical_binding or not args.trend_observations
+    ):
+        parser.error("trend binding is read-only and requires "
+                     "--as-of, --technical-binding and --trend-observations")
     if args.multi_timeframe and args.capture:
         parser.error("multi-timeframe observations are read-only; capture separately")
     if args.long_horizon and args.capture:
@@ -376,6 +384,9 @@ def main() -> None:
         trend = next(item for item in engine.modules if isinstance(item, TrendResearchModule))
         document["trend_price_observations"] = trend.price_observations(
             snapshot.bars, as_of=as_of)
+        if args.trend_binding:
+            document["trend_binding"] = build_trend_binding(
+                document, snapshot, module.parameters, trend)
     if args.long_horizon or args.multi_timeframe:
         document["long_horizon"] = long_horizon_diagnostics(
             snapshot.bars, market=market, as_of=as_of,
@@ -527,7 +538,8 @@ def main() -> None:
     reject_sensitive_structure(document)
     print(render_equity_note(document,
           technical_source=snapshot if args.technical_binding else None,
-          technical_parameters=module.parameters if args.technical_binding else None)
+          technical_parameters=module.parameters if args.technical_binding else None,
+          trend_module=trend if args.trend_binding else None)
           if args.format == "markdown" else
           json.dumps(json.loads(financial_input_json(document)), sort_keys=True,
                      indent=2, allow_nan=False))

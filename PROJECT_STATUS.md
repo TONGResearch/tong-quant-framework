@@ -17,6 +17,74 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Current-Mac Clean Installation: December 1
+
+A new Python 3.12 environment without system/user site packages installed the
+four hash-locked build tools and 35 hash-locked runtime dependencies from the
+explicit official PyPI index. The existing jsonpath source-build exception used
+the pinned build tools without build isolation. A separately SHA-256-checked
+wheel of the November 30 code plus this installation handoff installed without dependency
+resolution; pip check and the native runtime lock checks passed. All 288 installed
+Python source files matched the frozen source copy, including the new trend
+binding entry points. Installed status and preflight ran outside the checkout.
+
+Status exited 0 with execution/notifications disabled. Preflight deliberately
+exited 2: 11 of 15 checks passed, while Git identity, clean checkout, committed
+source binding and database integrity remained blocked in the source-only
+snapshot. No private database was supplied, restored or inspected. This is
+same-Mac clean-environment installation evidence, not an independent-device
+test, exact final publication candidate, full regression run or U5 acceptance.
+See docs/research-deployment-runbook.md for the wheel/patch identities.
+Independent static review found missing download-origin evidence and inherited
+build-environment exposure in the initial scratch driver. The superseding run
+used an allowlisted environment and empty pip configuration, retaining reports
+for all four build and 35 runtime downloads from files.pythonhosted.org; hashes
+remained required. The initial run is not credential-leak evidence or the final
+installation record. No upstream source-build security certification follows.
+Related unchanged deployment/lock regressions passed 44 tests (1.673 seconds);
+Ruff, mypy (328 files), 189 governance checks and whitespace checks passed.
+These are focused working-tree checks, not final publication verification.
+
+The owner's earlier statement that no backup location was prepared is now
+qualified: a pre-existing iCloud sparsebundle was found, and the November 30
+metadata check reported encrypted=YES, but it was not mounted at that check.
+Its current capacity, inventory, latest backup completeness and cloud upload
+status remain unverified. The October 18 drill is historical only. Await local
+owner unlock before current encrypted backup/recovery; never request its password
+or overwrite/resize it automatically. Source/accounting/PIT/method gates remain
+open, with production NOT_READY and all execution/notification defaults disabled.
+
+### Source-Bound Trend Geometry: November 30
+
+The optional `--trend-binding` on the existing global technical inspector requires
+both `--technical-binding` and `--trend-observations` and cannot capture data.
+Build and Markdown render independently recompute the selected TrendResearchModule
+geometry from the same original GlobalPriceInputs used for daily diagnostics.
+Caller-rehashed channels, volume, ATR, status, parameters or authority labels
+cannot replace recomputation. Missing/failed/stale/suspended/short inputs remain
+unqualified. Default output and legacy bindings are not silently upgraded.
+
+This is a locally implemented hardening slice under WP-LAUNCH-001,
+not acceptance, a complete Turtle strategy, fresh source capture, four external
+confirmations or investment/holding authority. An isolated code run passed
+5370 tests with six skipped, no failures/errors (637.877 seconds). That run
+collected before review strengthened the missing-cutoff/flag negative cases;
+the final 14 related CLI cases separately passed (34.030 seconds). Twelve actual
+baseline-versus-candidate stdout comparisons across US/HK/MY and JSON/Markdown
+are byte-identical; their synthetic database is unchanged. Ruff, mypy (328 files),
+189 governance checks and whitespace checks pass. Independent static review
+closed the negative-test masking gap; no source/strategy admission follows.
+Final documentation records are added after that test run; this is not an exact
+final publication-candidate verification, commit or push. The delivery audit is
+in docs/us-readonly-delivery-2026-11-05.zh-CN.md. PIT UNSUITABLE, production NOT_READY
+and disabled execution/notifications remain unchanged.
+
+Tong confirmed the current Mac as the deployment target and no prepared
+encrypted backup location. The existing local environment starts the inspector
+help successfully with the new flag; that is not a fresh install, private-data
+backup or restore drill. Encrypted destination preparation remains an explicit
+operator task; no password/key is requested or unencrypted backup substituted.
+
 ### Retained Update Failure/Recovery Regression: November 25
 
 Six new combined-reader regressions cover a price or native-financial capture

@@ -6,7 +6,7 @@ from hashlib import sha256
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from tong_quant.application.technical_binding import verify_technical_binding
+from tong_quant.application.technical_binding import verify_technical_binding, verify_trend_binding
 from tong_quant.core.security import reject_sensitive_structure
 from tong_quant.data.financial_inputs import financial_input_json
 from tong_quant.data.global_price_inputs import GlobalPriceInputs
@@ -14,11 +14,13 @@ from tong_quant.data.providers.yahoo_identity import validate_yahoo_equity_subje
 from tong_quant.domain.enums import Market
 from tong_quant.domain.models import require_timezone
 from tong_quant.research.technical.indicators import TechnicalParameters
+from tong_quant.research.trend import TrendResearchModule
 from tong_quant.version import (
     CALENDAR_COVERAGE_NOTE_VERSION,
     CALENDAR_YEAR_COVERAGE_VERSION,
     EQUITY_BOUND_NOTE_VERSION,
     EQUITY_NOTE_VERSION,
+    EQUITY_TREND_BOUND_NOTE_VERSION,
     HOLDING_REVIEW_VERSION,
     LONG_HORIZON_DIAGNOSTICS_VERSION,
     LONG_HORIZON_NOTE_VERSION,
@@ -87,6 +89,7 @@ def _utc_cutoff(value: object) -> datetime:
 def render_equity_note(
     document: Mapping[str, Any], *, technical_source: GlobalPriceInputs | None = None,
     technical_parameters: TechnicalParameters | None = None,
+    trend_module: TrendResearchModule | None = None,
 ) -> str:
     """Presentation only; caller must use existing retained-source readers, not arbitrary JSON."""
     reject_sensitive_structure(document)
@@ -111,6 +114,14 @@ def render_equity_note(
         binding = verify_technical_binding(document, technical_source, technical_parameters)
     elif technical_source is not None or technical_parameters is not None:
         raise ValueError("technical source verification requires explicit binding receipt")
+    trend_binding = None
+    if "trend_binding" in document:
+        if technical_source is None or technical_parameters is None or trend_module is None:
+            raise ValueError("bound trend display requires original snapshot and both parameters")
+        trend_binding = verify_trend_binding(
+            document, technical_source, technical_parameters, trend_module)
+    elif trend_module is not None:
+        raise ValueError("trend source verification requires explicit binding receipt")
     horizon = document.get("long_horizon")
     note_version = EQUITY_NOTE_VERSION if horizon is None else (
         MULTI_TIMEFRAME_NOTE_VERSION if horizon.get("model_version") == (
@@ -124,6 +135,8 @@ def render_equity_note(
         note_version = NASDAQ_PRICE_NOTE_CONTEXT_VERSION
     if binding is not None:
         note_version = EQUITY_BOUND_NOTE_VERSION
+    if trend_binding is not None:
+        note_version = EQUITY_TREND_BOUND_NOTE_VERSION
     if (technical.get("technical_research_only") is not True
             or technical.get("technical_scoring_admitted") is not False):
         raise ValueError("equity note requires unscored technical diagnostics")
@@ -203,6 +216,12 @@ def render_equity_note(
             rows.append(f"| {label} | {displayed} |")
         rows.extend(["情绪确认：未评估；行业热度确认：未评估。完整四确认未齐，不是有效交易信号。",
                      "通道价和 ATR 是未验证研究观测，不是推荐挂单价或持仓止损。"])
+        if trend_binding is not None:
+            rows.extend(["", "## 海龟观测原始行情绑定",
+                "已从与日线指标相同的原始行情重算通道、成交量、ATR及缺失状态；不是来源认证。",
+                f"- 绑定版本：{_cell(trend_binding['model_version'])}",
+                f"- 绑定标识：{_cell(trend_binding['binding_hash'])}",
+                "四确认仍未齐；不授权评分、策略验证、持仓管理或交易。"])
     if document.get("long_horizon") is not None:
         rows.extend(_long_horizon_rows(document, cutoff))
     if annual_coverage:
