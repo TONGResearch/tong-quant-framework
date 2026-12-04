@@ -31,6 +31,13 @@
 
 ## 已构建的可运行范围
 
+2026-12-04 增量：可显式传入 `activity=ActivityEvidence(...)`，计算所声明完整股票池内的
+报告成交金额排名，并分开显示大单代理、机构/外资报告净买卖、持仓变化的状态。
+该附件采用独立 v0.2-activity 标签；不传附件的原 v0.1 行为不变。
+尚未认证全市场排名、投资者身份或接通实时资金源；原始规则与交易准入仍未通过。
+下列“未实现/未评估”描述是原始无附件路径；附件的精确边界见
+[成交与投资者证据说明](market-activity-observations-2026-12-04.md)。
+
 - `src/tong_quant/research/korean_pullback.py`：手动调用 `observe_korean_pullback`，
   复用统一Signal，仅返回RESEARCH/WATCH、强度0，不是第二套正式ResearchReport。
 - `config/research/korean_pullback.toml`：独立四市场政策，enabled=false；成交额下限和

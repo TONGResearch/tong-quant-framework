@@ -7,7 +7,9 @@ from datetime import UTC, datetime
 from decimal import Context, Decimal, InvalidOperation, localcontext
 from hashlib import sha256
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from tong_quant.data.market_activity import ActivityEvidence, market_activity_features
 from tong_quant.domain.enums import AssetType, InstrumentCategory, Market, SignalAction, SignalStage
 from tong_quant.domain.models import Bar, Instrument, Signal, require_timezone
 from tong_quant.research.bar_inputs import checked_daily_bars
@@ -82,6 +84,7 @@ def observe_korean_pullback(
     instrument: Instrument, bars: tuple[Bar, ...], *, as_of: datetime,
     policy: PullbackMarketPolicy,
     parameters: TechnicalParameters | None = None,
+    activity: ActivityEvidence | None = None,
 ) -> Signal:
     """Return descriptive WATCH only; a daily observation is not a tail-session replay."""
     require_timezone(as_of, "as_of")
@@ -157,8 +160,27 @@ def observe_korean_pullback(
         "pullback_exit_status": "NOT_EVALUATED",
         "pullback_holding_horizon_status": "NOT_VALIDATED",
     })
+    if activity is not None:
+        activity_features = market_activity_features(instrument, activity, as_of=as_of)
+        if latest is None:
+            raise ValueError("activity attachment requires a latest active daily observation")
+        zones = {Market.US: "America/New_York", Market.HONG_KONG: "Asia/Hong_Kong",
+                 Market.CHINA_A: "Asia/Shanghai", Market.MALAYSIA: "Asia/Kuala_Lumpur"}
+        zone = ZoneInfo(zones[instrument.market])
+        if latest.timestamp.astimezone(zone).date() != activity.universe.window.end.astimezone(
+            zone
+        ).date():
+            raise ValueError("activity window and latest daily observation date mismatch")
+        features.update(activity_features)
+        features["pullback_turnover_rank_status"] = activity_features[
+            "activity_turnover_rank_status"]
+        features["pullback_institutional_flow_status"] = activity_features[
+            "activity_institution_status"]
+        features["pullback_foreign_flow_status"] = activity_features["activity_foreign_status"]
+        features["pullback_model_version"] = "korean-pullback-observations-v0.2-activity"
     binding = {
-        "version": MODEL_VERSION, "technical_input_hash": features["technical_input_hash"],
+        "version": features["pullback_model_version"],
+        "technical_input_hash": features["technical_input_hash"],
         "subject": {"symbol": instrument.symbol, "market": instrument.market.value,
                     "currency": instrument.currency, "asset_type": instrument.asset_type.value,
                     "category": instrument.category.value},
@@ -166,6 +188,8 @@ def observe_korean_pullback(
                    "max_turnover_rank": policy.max_turnover_rank},
         "unresolved_rules": UNRESOLVED_RULES,
     }
+    if activity is not None:
+        binding["activity_hash"] = features["activity_hash"]
     features["pullback_observation_hash"] = sha256(json.dumps(
         binding, sort_keys=True, separators=(",", ":"), allow_nan=False,
     ).encode()).hexdigest()
@@ -174,7 +198,8 @@ def observe_korean_pullback(
         instrument=instrument, generated_at=as_of, effective_at=as_of,
         action=SignalAction.WATCH, strength=0.0,
         reasons=("Unadmitted short-term research; predicates and evidence remain unresolved",),
-        features=features, invalidations=tuple(missing), model_version=MODEL_VERSION,
+        features=features, invalidations=tuple(missing),
+        model_version=str(features["pullback_model_version"]),
     )
 
 

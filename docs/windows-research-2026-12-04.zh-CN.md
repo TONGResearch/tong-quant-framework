@@ -1,0 +1,76 @@
+# Windows 研究调用与 GitHub 交付
+
+2026-12-04，WP-RESEARCH-005。当前交付重点是审查代码可跨设备拉取调用，不要求先在
+Mac 常驻部署。它不是已上线的云端接口，也不表示完整系统或策略已经验收。
+
+## 初次使用
+
+需要 Git 和 CPython 3.12。以下在 PowerShell 中执行，不需要修改执行策略或激活脚本。
+使用当前研究分支，不能默认 main 已包含这些增量。
+
+```powershell
+git clone --branch codex/wp-launch-001-hardening https://github.com/TONGResearch/tong-quant-framework.git TongQuant
+cd TongQuant
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,windows]"
+.\.venv\Scripts\python.exe -m tong_quant status --project-root .
+.\.venv\Scripts\python.exe scripts/inspect_market_activity.py --demo
+.\.venv\Scripts\python.exe scripts/verify_academic_reproduction.py
+```
+
+`windows` 额外依赖提供 tzdata，避免依赖 Windows 通常没有的系统 IANA 时区库。
+时区规则缺失不能用固定时差替代。不要复制 Mac 的 .venv 或把 Mac 原生依赖锁作为
+Windows 安装验证。当前 Windows 依赖由该设备解析，尚无 Windows 专用哈希锁验收。
+
+`status` 应保留 execution/notification disabled。两个演示仅使用合成数据；运行成功
+说明相应计算/输入保护可以复现，不证明真实数据、选股胜率或实盘能力。
+
+## 成交额与大单导出检查
+
+`inspect_market_activity.py` 只读取明确给定的 US/USD JSON 行列表，不连接券商或网络，
+不写输出文件、不改原导出、不下单。导出文件放在设备私有目录，不能提交到公开仓库。
+显式提供股票池与全部时点；没有完整指定池覆盖或数据过期时，输出不会给有效排名。
+股票池清单哈希只是调用方声明，不是全市场资格认证。
+
+示例参数格式如下。时间只是语法示例，必须使用该文件真实的窗口、获取和判断时点，
+不能将下载后的数据回填成当时已经可见的记录。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/inspect_market_activity.py --snapshot "$env:USERPROFILE\Documents\TongQuantPrivate\snapshot.json" --symbols AAA BBB --symbol AAA --window-start "2026-12-03T14:30:00+00:00" --window-end "2026-12-03T21:00:00+00:00" --captured-at "2026-12-03T21:00:01+00:00" --as-of "2026-12-03T21:00:01+00:00" --session regular --max-age-seconds 300
+```
+
+每行至少包含 `code`、`update_time`、`turnover`；代码形如 US.AAA，时钟使用源数据美东
+时间。金额 null 保留未知，不按价格乘成交量补齐。可选 `--order-flow PATH` 必须同时
+给 `--flow-field big_in_flow` 和 `--flow-period intraday` 等合法组合；需要对应的原始
+起点与实时有效时间。大单只是代理，不会自动变成机构/外资确认买入。
+
+输出包含实际采用的币种、窗口、判断时点、输入绑定和分类状态。所有结果仍是
+OBSERVATION_ONLY，供应文件不等于验证过的市场事实。真实机构/外资来源尚未接通。
+完整证据边界见 [成交与投资者证据](market-activity-observations-2026-12-04.md)。
+
+## 更新与检查
+
+先确认本地没有需要保留的未提交修改，再使用非强制拉取；冲突时停下来处理，不能
+用 reset/强推覆盖另一台设备的工作。
+
+```powershell
+git fetch origin
+git switch codex/wp-launch-001-hardening
+git pull --ff-only origin codex/wp-launch-001-hardening
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,windows]"
+.\.venv\Scripts\python.exe -m pytest tests/test_market_activity.py tests/test_market_activity_cli.py tests/test_korean_pullback.py tests/test_academic_verification.py
+```
+
+GitHub 新增 windows-2025/Python3.12 的限定研究检查，强制使用 tzdata 而非系统时区。
+保留 Ubuntu 全量测试。Windows 检查只覆盖这些入口/研究用例，不是整个仓库的 Windows
+验收。实际运行尚未完成时必须标明 pending，不能从 Mac 的测试通过推出 Windows 通过。
+
+## 不随代码同步的内容
+
+私人数据、原始公告/行情、账户持仓、数据库、密钥、.env、缓存、日志和 IDE 文件。
+合法数据获取、设备本地配置、证据/PIT/OOS验证和将来部署/恢复仍需独立完成。
+应用中的工程推进每4小时一次、GitHub审查同步每天马来西亚时间06:00；这仍依赖该
+任务主机和应用可用，不是 GitHub 在云端自动继续开发或跟踪账户。
+
+参考：[Python 时区数据说明](https://docs.python.org/3/library/zoneinfo.html#data-sources)、
+[GitHub 官方运行镜像](https://github.com/actions/runner-images#available-images)。

@@ -17,6 +17,79 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### GitHub And Windows Research Delivery: December 4
+
+The owner explicitly prioritizes continued reviewed GitHub increments usable on
+Windows, without requiring deployment on this Mac now. Existing automation prompts
+were updated through the app and read back ACTIVE; cadence remains engineering
+every four hours and reviewed GitHub sync daily 06:00 Malaysia time. Local app/
+host availability and quota protection still apply; this is not cloud execution.
+Earlier outbound authorization concerns were addressed by the renewed instruction;
+successful publication must still be proved by the actual remote commit SHA.
+
+A `windows` optional tzdata dependency profile, read-only activity-inspection CLI,
+PowerShell guide and scoped windows-2025 CI job are added. The CLI uses shared
+activity calculations, labelled synthetic inputs or explicit bounded supplied
+exports; it does not capture data, write files, open accounts or enable trades.
+Supplied exports are not verified market truth. Existing Mac native dependency
+locks remain unchanged and cannot qualify a Windows environment. Actual Windows
+CI completion is a separate result, not inferred from local Mac tests. The Linux
+full-suite job remains, with a larger timeout for the expanded regression suite.
+
+Only reviewed code/configuration/tests/docs may be synchronized to the public
+repository. Private source data, account exports, credentials, databases and IDE/
+environment files stay outside it. Local deployment/recovery remains incomplete,
+as do source/PIT, real classified-investor feeds and strategy/OOS gates; none is
+silently removed or promoted. This is WP-RESEARCH-005, not production acceptance.
+
+### Turnover And Investor Evidence: December 4
+
+WP-RESEARCH-005 now computes reported-turnover competition ranks only when every
+member of an explicit declared universe has a fresh, compatible, unambiguous
+amount. Missing/stale/proxy/currency/session/source/conflict cases withhold ranks;
+coverage is not independent proof of a complete market. Separate observation
+channels retain size-based flow proxies, institution/foreign provider-reported
+net trades and holdings changes without adding overlapping classifications or
+promoting them to verified investor identity. Sources, clocks, units, definitions,
+input hashes, and caller freshness policy remain bound to the calculation.
+
+Supplied Moomoo US JSON exports can be decoded locally without SDK/network/account
+access. This is not a live capture/provider-evidence ingestion path or proof of
+account entitlement; non-US native mappings and classified investor feeds remain
+unimplemented. A new explicit Korean-observer attachment displays the evidence in
+its universal research WATCH Signal; no-attachment v0.1 output stays unchanged.
+Exact strategy predicates, market/source/session qualification, real-data/PIT,
+OOS/cost validation, UI, canonical persistence and scheduled operation stay open.
+PIT UNSUITABLE, production NOT_READY and disabled execution/notification remain.
+No private data, broker, trade, commit or push is involved.
+
+### Saved Legacy Receipt Verification: December 4
+
+A separate read-only verify_legacy_archive_receipt API checks an explicitly
+selected existing archive and saved JSON receipt. Bounded UTF-8 JSON parsing
+rejects duplicate/nonfinite/unknown or contradictory fields; supported manifests
+and audit identities are reconstructed rather than trusted. Historical embedded
+paths are informational and never opened. Moved archives remain checkable when
+their original source/temporary paths no longer exist.
+
+Only standalone rollback-journal archives without WAL/SHM/journal sidecars are
+admitted before SQLite inspection. Actual bytes/size, legacy audit/counts and
+logical content are rechecked, along with observed file/sidecar drift. Synthetic
+tests cover typed receipts, malformed/bounded input, moved files, same-count
+tampering, aliases, clocks and no-write behavior. This is consistency software,
+not authenticated origin/source, a writer barrier, crash protocol, receipt writer,
+CLI, private recovery, or complete launch delivery. Legacy audit failure and
+recovery/source/PIT/execution nonapproval remain explicit.
+
+The before-December delivery target has passed without complete-system acceptance.
+The core research loop still lacks qualified source/PIT and strategy/OOS evidence;
+full encrypted recovery and later Paper/broker gates remain open. This bounded
+storage increment does not narrow the agreed scope or change ready/not-accepted,
+PIT UNSUITABLE, production NOT_READY, or disabled execution/notification defaults.
+The prior reviewed local checkpoint is 7cf9f5e; its GitHub push was blocked at
+that review pending explicit outbound-publication confirmation, renewed December 4.
+This new engineering increment is not a push retry or publication authorization.
+
 ### Original-Schema Snapshot API: December 4
 
 A separate SQLiteBackupService.create_legacy_archive retains exactly historical

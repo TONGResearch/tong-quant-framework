@@ -51,6 +51,15 @@ relaxed by this statement, and a losing trade cannot silently change its horizon
 
 ## Current implementation slice
 
+December 4 saved-receipt follow-up adds a separate read-only verifier for explicit
+archive/receipt inputs, strict bounded reconstruction and actual byte/audit/content
+checks. It rejects WAL/sidecars before opening SQLite and retains failed legacy
+audits and false origin/source/recovery/approval flags. No embedded source path is
+opened. The earlier snapshot API and all existing backup/restore behavior remain
+unchanged. Receipt persistence/orchestration, signatures/source authentication,
+writer/crash reconciliation, encrypted real recovery, qualified research/OOS and
+complete launch acceptance remain open; see the runbook for the exact boundary.
+
 December 4 original-schema snapshot API implements the first software slice of
 the December 2 archival design: exactly 0.8.2/0010 admission, no initialization,
 source/copy/post-source content checks and non-overwrite publication. Its manifest

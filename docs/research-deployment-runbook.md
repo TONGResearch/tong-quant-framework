@@ -188,6 +188,55 @@ Ruff, mypy (328 source files), 189 governance checks and whitespace checks pass.
 Final handoff text was completed after collection; this is not verification of
 an exact final publication tree, production readiness or milestone acceptance.
 
+### December 4: Saved Legacy Receipt Consistency Verification
+
+The separate storage API verify_legacy_archive_receipt(archive_path=...,
+receipt_path=...) inspects two explicit existing, distinct regular files. It does
+not publish a receipt, create an archive/directory, migrate, initialize or restore
+a database. Direct symlinks and same-file/hardlink aliases reject. Receipt source,
+destination and old temporary audit paths are historical labels only: none is
+opened, and an archive may move without rewriting those labels.
+
+Receipt reads request at most 256001 bytes before enforcing the 256000-byte bound.
+Strict UTF-8 JSON rejects duplicate keys at every object level and nonfinite
+constants. Supported reports are rebuilt with the existing integrity-report
+factory, recomputing audit hashes; the original legacy guards and manifest clock,
+version/hash/count checks still apply. Exact canonical JSON roundtrips reject
+missing/extra fields, flag tampering and boolean/integer confusion. This v1 scope
+expects producer representations and its SQLite/content versions, not a generic
+backward-compatible certificate loader. Invalid payloads yield a generic error,
+not user JSON or credential-like text.
+
+The explicit archive must match the saved SHA-256 and size. Before SQLite opens
+it, a bounded 20-byte header check requires rollback-format read/write versions
+and absent -wal/-shm/-journal paths, including dangling symlinks. This deliberately
+rejects active/WAL archives rather than relying on mode=ro, which can create
+auxiliary files, or immutable=1, which could ignore a live WAL. The actual legacy
+audit, table counts and sqlite-iterdump-content-v1 hash must match the reconstructed
+copy receipt. Archive/receipt bytes and standalone status are observed again.
+The verification clock must be aware and no earlier than its inspected evidence.
+
+legacy_archive_verification_json reports receipt-byte/archive-content consistency
+and retains the failed historical audit. receipt_origin_authenticated,
+original_source_verified, recovery_run_complete and source_pit_or_execution_approved
+remain false. The old receipt's receipt_persisted=false is historical producer
+state and is not rewritten. Hashes can be recomputed by a forger; this check does
+not authenticate authorship, original source, current loaded runtime or research
+semantics. Pre/post checks are not an exclusive-writer/path-race barrier or an
+atomic cross-store snapshot. Use only operator-controlled quiescent files; real
+private recovery is still not authorized or accepted by these synthetic checks.
+
+No existing engineering.py algorithm changes. The synthetic tests cover valid
+populated receipts, moved archives/deleted embedded sources, actual bounded reads,
+malformed/deep/duplicate/nonfinite JSON, types/versions/hashes/flags, same-count
+tampering, observed byte/sidecar drift, unsafe paths and clocks. No true private
+source, encrypted image, broker, account or external original data is accessed.
+The next bounded step is separately reviewed receipt persistence/reconciliation,
+not an implicit call to this verifier from a live operator or trading workflow.
+
+SQLite format/sidecar rationale: [header versions](https://www.sqlite.org/fileformat.html#file_format_version_numbers)
+and [read-only WAL databases](https://www.sqlite.org/wal.html#read_only_databases).
+
 ### December 4: Original-Schema Snapshot Software
 
 This supersedes only the December 2 design's statement that no snapshot API

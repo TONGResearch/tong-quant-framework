@@ -1,5 +1,32 @@
 # Technical Debt Register
 
+Windows research delivery (December 4): explicit tzdata optional profile, portable
+read-only activity inspection, PowerShell instructions and scoped Windows CI are
+implemented. Remaining: actual Windows run results, platform-wide regression and
+dependency-lock qualification, legitimate local data/credential setup and future
+deployment/recovery acceptance. Existing Mac native locks intentionally remain
+Mac-only. App-based periodic code sync still requires this host/app to run; it
+does not provide a cloud research service or replicate private evidence.
+
+Activity observations (December 4): declared-universe reported-turnover ranks,
+separate proxy/institution/foreign/holdings channels, US Moomoo export decoding
+and explicit Korean WATCH attachment are implemented. Remaining: qualified dated
+whole-market universes, native turnover window/unit semantics, actual permitted
+read-only capture, provider-evidence/canonical persistence, independently reviewed
+investor-classification/foreign-domicile definitions, historical revisions and
+causal intraday/OOS calibration. No classified investor feed, UI or scheduler is
+connected; records can be calculated but are not source/trading qualification.
+
+Saved legacy receipts (December 4): read-only bounded reconstruction and explicit
+archive consistency verification are now implemented for the producer's supported
+standalone rollback format. This supersedes only the earlier missing-verifier
+statement. Remaining: safe private receipt publication, operator/CLI protocol,
+origin/source authentication and full runtime binding, active-writer isolation,
+crash/orphan reconciliation, encrypted capacity/inventory and real recovery.
+Strict v1 parsing accepts producer representations, not arbitrary historical
+versions, portable SQLite-runtime versions or a signed certificate. Synthetic
+tests do not close source/PIT, strategy/OOS or whole-system delivery gates.
+
 Original-schema snapshot software (December 4): separate 0.8.2/0010 API now
 preserves original schema with source/copy/post-source hashes and legacy audit
 failure. Remaining: private receipt persistence and independent revalidation,

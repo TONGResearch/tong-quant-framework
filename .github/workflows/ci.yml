@@ -8,9 +8,47 @@ permissions:
   contents: read
 
 jobs:
+  windows-research-smoke:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Windows research and test dependencies
+        run: python -m pip install -e ".[dev,windows]"
+
+      - name: Check offline research entry points
+        env:
+          PYTHONTZPATH: ""
+        run: |
+          python -m tong_quant status --project-root "$env:GITHUB_WORKSPACE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/inspect_market_activity.py --demo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/verify_academic_reproduction.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run scoped Windows research regressions
+        env:
+          PYTHONTZPATH: ""
+        run: >-
+          python -m pytest tests/test_market_activity.py tests/test_market_activity_cli.py
+          tests/test_korean_pullback.py tests/test_academic_verification.py
+
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository

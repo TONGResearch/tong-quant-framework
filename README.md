@@ -153,6 +153,11 @@ output files are never overwritten. See [academic showcase notes](docs/academic-
 
 ### Environment
 
+For Windows installation and read-only activity inspection, use the
+[Windows research guide](docs/windows-research-2026-12-04.zh-CN.md). It includes
+the `windows` time-zone dependency profile and an explicit offline demo. GitHub
+sync distributes reviewed code, not local databases, original sources or accounts.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate

@@ -1,5 +1,30 @@
 # Engineering Risk Register
 
+Code synchronization/platform overclaim (December 4): the repository is public.
+Only reviewed source/config/tests/docs may be pushed, never private data/exports,
+credentials, caches or databases. GitHub code is not an always-on API or full
+device recovery. Scoped Windows CI and a tzdata extra do not prove whole-system
+compatibility, native dependency-lock acceptance, data or strategy qualification.
+Keep actual CI status and deployment/readiness claims separate.
+
+Turnover/investor-evidence conflation (December 4): a covered caller-declared
+universe is not proof of whole-market membership or synchronized native amounts.
+Quote update_time is not an independently certified turnover timestamp. Order
+size does not identify investors; foreign institutions can overlap both axes.
+Holdings changes are not current net trades, even when freshly downloaded.
+The new observation helpers withhold incomplete ranks, separate these channels
+and retain latest bad inputs; hashes and synthetic tests do not authenticate
+source/classification, establish PIT/OOS quality or admit the Korean strategy.
+
+Receipt-consistency/authentication confusion (December 4): the saved-receipt
+verifier reconstructs known schemas and compares actual archive bytes/content,
+but a matching receipt can be forged together with its hashes. It does not prove
+who created it or authenticate the original database, loaded runtime, encryption,
+research evidence or completed recovery. Embedded paths must never trigger reads.
+Bounded parsing and standalone rollback/no-sidecar admission reduce input and
+SQLite auxiliary-write risks, not hostile concurrent-path/writer races. No
+exclusive writer barrier or cross-store atomic observation is established.
+
 Snapshot/complete-recovery confusion (December 4): the new historical snapshot
 API verifies observed same-schema content, not source truth, writer exclusion,
 full runtime identity, encrypted capacity or recoverability of the full project.

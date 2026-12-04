@@ -12,6 +12,7 @@ import pytest
 
 from tong_quant.core.exceptions import DatabaseIntegrityError
 from tong_quant.data.storage import engineering
+from tong_quant.data.storage import legacy_archive_receipts as receipts
 from tong_quant.data.storage.engineering import (
     DatabaseAuditStatus,
     SQLiteBackupService,
@@ -850,6 +851,264 @@ def test_original_schema_archive_rejects_module_source_change_before_publication
     assert count == 2
     assert not (tmp_path / "archive.sqlite3").exists()
     assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+
+
+@pytest.fixture
+def legacy_receipt_files(archivable_legacy_source: Path, tmp_path: Path):
+    archive = tmp_path / "archive.sqlite3"
+    manifest = SQLiteBackupService(
+        SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+    ).create_legacy_archive(source_path=archivable_legacy_source, destination_path=archive)
+    receipt = tmp_path / "receipt.json"
+    receipt.write_text(json.dumps(database_legacy_archive_json(manifest)))
+    receipt.chmod(0o600)
+    return archive, receipt, manifest
+
+
+def _verify_receipt(archive: Path, receipt: Path, **kwargs):
+    return receipts.verify_legacy_archive_receipt(
+        archive_path=archive, receipt_path=receipt,
+        integrity_service=SQLiteIntegrityService(clock=lambda: NOW),
+        clock=kwargs.get("clock", lambda: NOW),
+    )
+
+
+def _receipt_footprint(tmp_path: Path):
+    return {str(p.relative_to(tmp_path)): (p.read_bytes(), p.stat().st_mode & 0o777)
+            for p in tmp_path.rglob("*") if p.is_file()}
+
+
+def test_saved_legacy_receipt_verification_is_read_only_and_not_authentication(
+    legacy_receipt_files, tmp_path,
+):
+    archive, receipt, manifest = legacy_receipt_files
+    before = _receipt_footprint(tmp_path)
+    report = _verify_receipt(archive, receipt)
+    document = receipts.legacy_archive_verification_json(report)
+    assert report.archive_id == manifest.archive_id
+    assert report.archive_sha256 == _sha256(archive)
+    assert report.receipt_sha256 == _sha256(receipt)
+    assert report.archive_audit.status is DatabaseAuditStatus.FAILED
+    assert document["receipt_bytes_verified"] is True
+    assert document["archive_content_verified"] is True
+    for key in ("receipt_origin_authenticated", "original_source_verified",
+                "recovery_run_complete", "source_pit_or_execution_approved"):
+        assert document[key] is False
+    assert json.loads(receipt.read_text())["receipt_persisted"] is False
+    assert _receipt_footprint(tmp_path) == before
+
+
+def test_receipt_uses_only_explicit_moved_archive_not_embedded_historical_paths(
+    legacy_receipt_files, tmp_path, monkeypatch,
+):
+    archive, receipt, manifest = legacy_receipt_files
+    moved = tmp_path / "moved.sqlite3"
+    archive.rename(moved)
+    manifest.source_path.unlink()
+    calls = []
+    original = SQLiteIntegrityService.audit
+
+    def audit(self, path):
+        calls.append(path)
+        return original(self, path)
+
+    monkeypatch.setattr(SQLiteIntegrityService, "audit", audit)
+    report = _verify_receipt(moved, receipt)
+    assert report.archive_path == moved.resolve()
+    assert report.archive_id == manifest.archive_id
+    assert calls == [moved.resolve()]
+    assert not archive.exists() and not manifest.source_path.exists()
+
+
+@pytest.mark.parametrize("raw", [
+    b"", b"{", b"[]", b"null", b"\xff", b'{"x":1,"x":2}',
+    b'{"x":{"y":1,"y":2}}', b'{"x":NaN}', b'{"x":Infinity}',
+    b'{"password":"synthetic-do-not-echo"}', b"[" * 2000 + b"]" * 2000,
+])
+def test_receipt_rejects_malformed_duplicate_nonfinite_or_sensitive_json(
+    legacy_receipt_files, raw,
+):
+    archive, receipt, _ = legacy_receipt_files
+    receipt.write_bytes(raw)
+    with pytest.raises(DatabaseIntegrityError) as error:
+        _verify_receipt(archive, receipt)
+    assert "synthetic-do-not-echo" not in str(error.value)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("archive_id", "f" * 64), ("archive_sha256", "f" * 64),
+    ("archive_size_bytes", True), ("archive_size_bytes", 1.0),
+    ("model_version", "unknown"), ("content_model_version", "unknown"),
+    ("sqlite_version", "unknown"), ("implementation_module_sha256", "bad"),
+    ("source_path", ""), ("started_at", "2026-08-21T12:00:00"),
+    ("completed_at", "2025-08-21T12:00:00+00:00"),
+    ("receipt_persisted", True), ("recovery_run_complete", True),
+    ("source_pit_or_execution_approved", True), ("migration_applied", True),
+    ("schema_preserved", 1), ("archive_bytes_verified", 1), ("unknown", False),
+])
+def test_receipt_reconstructs_manifest_instead_of_trusting_fields(
+    legacy_receipt_files, field, value,
+):
+    archive, receipt, _ = legacy_receipt_files
+    document = json.loads(receipt.read_text())
+    document[field] = value
+    receipt.write_text(json.dumps(document))
+    with pytest.raises(DatabaseIntegrityError):
+        _verify_receipt(archive, receipt)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("status", "passed"), ("audit_hash", "f" * 64), ("requires_migration", 1),
+    ("schema_definition_valid", False), ("model_version", "unknown"),
+    ("table_counts", {"instruments": True}),
+    ("foreign_key_violations", [{"table": "unexpected"}]),
+    ("checked_at", "2026-08-21T12:00:00"), ("unknown", True),
+])
+def test_receipt_recomputes_nested_audit_and_validates_scalar_types(
+    legacy_receipt_files, field, value,
+):
+    archive, receipt, _ = legacy_receipt_files
+    document = json.loads(receipt.read_text())
+    document["copy_audit"][field] = value
+    receipt.write_text(json.dumps(document))
+    with pytest.raises(DatabaseIntegrityError, match="receipt is invalid"):
+        _verify_receipt(archive, receipt)
+
+
+def test_receipt_rejects_missing_fields_and_bounds_actual_stream_reads(
+    legacy_receipt_files, monkeypatch,
+):
+    import io
+
+    archive, receipt, _ = legacy_receipt_files
+    original = Path.open
+    reads = []
+
+    class BoundedStream(io.BytesIO):
+        def read(self, size=-1):
+            reads.append(size)
+            assert size == receipts.MAX_RECEIPT_BYTES + 1
+            return super().read(size)
+
+    def opening(self, *args, **kwargs):
+        if self == receipt:
+            return BoundedStream(b" " * (receipts.MAX_RECEIPT_BYTES + 2))
+        return original(self, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", opening)
+        with pytest.raises(DatabaseIntegrityError, match="size is unsupported"):
+            _verify_receipt(archive, receipt)
+    assert reads == [receipts.MAX_RECEIPT_BYTES + 1]
+    document = json.loads(receipt.read_text())
+    del document["copy_audit"]["schema_definition_valid"]
+    receipt.write_text(json.dumps(document))
+    with pytest.raises(DatabaseIntegrityError, match="receipt is invalid"):
+        _verify_receipt(archive, receipt)
+
+
+@pytest.mark.parametrize("change", ["bytes", "forged_byte_pin", "forged_content_pin"])
+def test_receipt_detects_archive_and_same_count_logical_tampering(legacy_receipt_files, change):
+    archive, receipt, manifest = legacy_receipt_files
+    if change == "forged_content_pin":
+        manifest = replace(manifest, source_content_hash="f" * 64,
+                           archive_content_hash="f" * 64, post_source_content_hash="f" * 64)
+        receipt.write_text(json.dumps(database_legacy_archive_json(manifest)))
+    else:
+        with closing(sqlite3.connect(archive)) as connection, connection:
+            connection.execute(
+                "UPDATE provider_contract_runs SET implementation_version='tampered'",
+            )
+        if change == "forged_byte_pin":
+            manifest = replace(manifest, archive_sha256=_sha256(archive),
+                               archive_size_bytes=archive.stat().st_size)
+            receipt.write_text(json.dumps(database_legacy_archive_json(manifest)))
+    with pytest.raises(DatabaseIntegrityError, match="bytes|content"):
+        _verify_receipt(archive, receipt)
+
+
+@pytest.mark.parametrize("changed", ["receipt", "archive", "sidecar"])
+def test_receipt_verification_rechecks_both_files_after_inspection(
+    legacy_receipt_files, monkeypatch, changed,
+):
+    archive, receipt, _ = legacy_receipt_files
+    original = receipts._logical_dump_hash
+
+    def hashing(path):
+        value = original(path)
+        target = (receipt if changed == "receipt" else
+                  Path(str(archive) + "-journal") if changed == "sidecar" else archive)
+        with target.open("ab") as stream:
+            stream.write(b" ")
+        return value
+
+    monkeypatch.setattr(receipts, "_logical_dump_hash", hashing)
+    with pytest.raises(DatabaseIntegrityError, match="changed during verification|standalone"):
+        _verify_receipt(archive, receipt)
+
+
+@pytest.mark.parametrize("kind", ["wal_mode", "-wal", "-shm", "-journal", "dangling_sidecar"])
+def test_receipt_rejects_wal_or_sidecars_before_opening_sqlite(
+    legacy_receipt_files, tmp_path, monkeypatch, kind,
+):
+    archive, receipt, manifest = legacy_receipt_files
+    if kind == "wal_mode":
+        with closing(sqlite3.connect(archive)) as connection:
+            assert connection.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        manifest = replace(manifest, archive_sha256=_sha256(archive),
+                           archive_size_bytes=archive.stat().st_size)
+        receipt.write_text(json.dumps(database_legacy_archive_json(manifest)))
+    elif kind == "dangling_sidecar":
+        Path(str(archive) + "-wal").symlink_to(tmp_path / "missing-target")
+    else:
+        Path(str(archive) + kind).write_bytes(b"unverified-sidecar")
+    before = _receipt_footprint(tmp_path)
+
+    def forbidden_audit(self, path):
+        raise AssertionError("unsupported archive must reject before SQLite")
+
+    monkeypatch.setattr(SQLiteIntegrityService, "audit", forbidden_audit)
+    with pytest.raises(DatabaseIntegrityError, match="standalone"):
+        _verify_receipt(archive, receipt)
+    assert _receipt_footprint(tmp_path) == before
+
+
+@pytest.mark.parametrize("kind", [
+    "same", "hardlink", "archive_symlink", "receipt_symlink", "missing_archive", "missing_receipt",
+])
+def test_receipt_verification_rejects_unsafe_explicit_paths_without_writing(
+    legacy_receipt_files, tmp_path, kind,
+):
+    archive, receipt, _ = legacy_receipt_files
+    alias = tmp_path / "alias"
+    if kind == "same":
+        receipt = archive
+    elif kind == "hardlink":
+        alias.hardlink_to(archive)
+        receipt = alias
+    elif kind.endswith("symlink"):
+        alias.symlink_to(archive if kind == "archive_symlink" else receipt)
+        if kind == "archive_symlink":
+            archive = alias
+        else:
+            receipt = alias
+    elif kind == "missing_archive":
+        archive = tmp_path / "missing" / "archive.sqlite3"
+    else:
+        receipt = tmp_path / "missing" / "receipt.json"
+    before = _receipt_footprint(tmp_path)
+    with pytest.raises(DatabaseIntegrityError):
+        _verify_receipt(archive, receipt)
+    assert _receipt_footprint(tmp_path) == before
+    assert not (tmp_path / "missing").exists()
+
+
+@pytest.mark.parametrize("clock", [lambda: NOW.replace(tzinfo=None),
+                                   lambda: NOW - timedelta(seconds=1)])
+def test_receipt_verification_requires_aware_nonreversed_clock(legacy_receipt_files, clock):
+    archive, receipt, _ = legacy_receipt_files
+    with pytest.raises((ValueError, DatabaseIntegrityError)):
+        _verify_receipt(archive, receipt, clock=clock)
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path) -> None:

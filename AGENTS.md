@@ -1,5 +1,35 @@
 # Tong Quant Framework Agent Guidance
 
+December 4 owner delivery clarification: reviewed GitHub increments usable from
+Windows are the current priority; deployment on this Mac is not a prerequisite
+for every completed software slice. Preserve uncompleted recovery/data/strategy
+gates, but do not let local daemon/encryption rollout block core research work.
+Explicit GitHub code-publication authorization was renewed for the existing
+TONGResearch/tong-quant-framework branch, never private data or credentials.
+See docs/windows-research-2026-12-04.zh-CN.md. The Windows optional profile adds
+tzdata without reinterpreting existing Mac native locks. Activity CLI is read-only,
+synthetic demo or explicit supplied exports, not a provider capture/research report.
+Windows CI checks scoped research/entry points, not whole-system Windows readiness.
+
+December 4 WP-RESEARCH-005 activity observations add complete-declared-universe
+reported-turnover competition ranks and separate size proxy, reported investor
+net trades and holdings-change channels. See docs/market-activity-observations-2026-12-04.md.
+Moomoo decoding is supplied US JSON exports only, without SDK/network/account
+capture. No whole-market/source/session/identity qualification follows from
+coverage or hashes. Its quote update_time is not certified turnover timing;
+historical flow item-start is not a fabricated completion timestamp. Preserve
+latest missing/conflicting/stale evidence, never infer institutions/foreigners
+from size or holdings, never sum overlapping investor axes. The Korean observer
+attachment is explicit and WATCH-only; the no-attachment v0.1 path stays unchanged.
+No scheduler, canonical persistence, readiness or execution promotion.
+
+December 4 saved legacy receipt verification is a separate read-only API in
+data/storage/legacy_archive_receipts.py. It strictly reconstructs the supported
+manifest/audits, reads only explicit existing archive/receipt paths and rejects
+WAL/sidecars before SQLite. Byte/content consistency is not receipt-origin or
+original-source authentication, writer exclusion, persisted-run reconciliation
+or completed recovery. No receipt writer/CLI or readiness/default promotion.
+
 December 4 original-schema snapshot software adds a separate
 SQLiteBackupService.create_legacy_archive API for exactly 0.8.2/0010. It never
 initializes/migrates and preserves failed legacy audits alongside separate
@@ -1089,8 +1119,9 @@ candidate or mean it was pushed. Consult PROJECT_STATUS for the dated remote
 observation; recheck live ancestry/auth before any sync. Preserve mixed changes
 and require exact repaired-candidate checks plus independent review.
 
-Tong authorized periodic reviewed GitHub sync on November 3. The app heartbeat
-tong-quant-github runs daily 05:00 Malaysia time; engineering 02/03/04 unchanged.
+Tong authorized periodic reviewed GitHub sync on November 3 and renewed that
+code-publication instruction December 4. The saved schedule verified December 4
+is daily 06:00 Malaysia time; engineering runs at 00/04/08/12/16/20, unchanged.
 Read docs/github-reviewed-sync-2026-11-03.md. Only complete reviewed candidates
 that pass exact isolated-tree checks may commit and non-force push to the verified
 TONGResearch/tong-quant-framework corresponding branch. Never git add ., overwrite

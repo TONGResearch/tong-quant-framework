@@ -24,6 +24,8 @@ forbidden_capabilities = [
 ]
 
 [readiness]
+# Activity ranks/proxies do not qualify source, investor identity or a strategy.
+# Saved-receipt consistency checks do not accept recovery, source/PIT or launch.
 production = "not_ready"
 research = "conditional"
 validation = "mechanically_ready_evidence_blocked"
@@ -39,6 +41,8 @@ required_commands = [
   ".venv/bin/python scripts/check_project_governance.py",
 ]
 required_documents = [
+  "docs/windows-research-2026-12-04.zh-CN.md",
+  "docs/market-activity-observations-2026-12-04.md",
   "docs/investment-principles-v1.zh-CN.md",
   "docs/korean-pullback-short-term-v0.zh-CN.md",
   "docs/msft-h3-definition-review-2026-11-19.md",

@@ -2,6 +2,30 @@
 
 Status: `ready`
 
+## December 4 Portable Delivery Increment
+
+Tong requested continuing via regular reviewed GitHub uploads usable from Windows,
+without requiring this Mac's deployment now. Add a bounded read-only US/USD
+activity-inspection script, labelled no-private-data demo, explicit Windows
+time-zone extra, PowerShell usage guide and scoped Windows CI. Update the existing
+engineering/sync automation instructions through the app, preserving schedules,
+quota/privacy/review safeguards and current source/strategy/execution gates.
+Native deployment acceptance remains separate; do not reuse Mac locks on Windows.
+Successful GitHub publication and actual Windows CI must be observed separately.
+
+## December 4 Activity Increment
+
+The owner explicitly requested advancing turnover, institution and foreign-flow
+capability. This authorizes a bounded descriptive evidence layer and local
+supplied-export decoding in this package, not live brokerage access or strategy
+admission. Implement complete-declared-universe ranks with missing/stale/latest
+conflict/source/units/session protection; separate size proxy, investor-reported
+net trades and holdings changes. An opt-in Korean WATCH attachment reuses the
+existing Signal and preserves the no-attachment v0.1 path. Source/whole-market/
+identity qualification remains false. No network/SDK/provider polling, storage
+migration/canonical ingestion, UI, scheduler or trade execution is added.
+See ../market-activity-observations-2026-12-04.md for methods and remaining gates.
+
 ## Authorization And Scope
 
 On December 2 Tong requested recording and beginning construction of the Korean

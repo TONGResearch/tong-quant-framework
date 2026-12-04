@@ -20,6 +20,7 @@ dependencies = [
 tong-quant = "tong_quant.__main__:main"
 
 [project.optional-dependencies]
+windows = ["tzdata>=2025.1"]
 dev = [
   "mypy>=1.10",
   "pandas-stubs>=2.2",
