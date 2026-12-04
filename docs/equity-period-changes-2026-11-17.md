@@ -3,6 +3,19 @@
 Work package: WP-LAUNCH-001. Ready, not accepted. Extends the existing read-only
 daily change digest, not a second official report or a completed monitoring loop.
 
+## December 3 Calculation-Version Compatibility
+
+The shared fixed-context ATR repair advances technical calculation identities.
+New daily/period/native digests therefore carry new derived technical receipts
+even where this synthetic fixture's numerical values are unchanged. The original
+opt-in guarantee below applies within one calculation version, not across method
+upgrades. Historical artifacts are not rewritten or automatically requalified.
+US/HK/MY tests retain all six old canonical/CLI hashes under fixture-only old
+calculation labels, pin six new default hashes, and compare complete documents
+allowing exactly nine version/derived-hash fields to change. The real current
+CLI must match API JSON plus newline. Old labels are not a legacy algorithm
+dispatcher. See the December 3 technical implementation audit for full scope.
+
 ## Runnable Increment
 
 `scripts/inspect_equity_changes.py --with-period-context` and the strict boolean

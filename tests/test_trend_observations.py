@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, Inexact, localcontext
 from hashlib import sha256
 from zoneinfo import ZoneInfo
 
@@ -25,6 +25,19 @@ def _bars(count=10):
 
 def _module(**kwargs):
     return TrendResearchModule(breakout_period=3, volume_period=3, atr_period=3, **kwargs)
+
+
+def test_trend_atr_observations_and_receipts_ignore_ambient_decimal_context():
+    bars = tuple(replace(bar, open=Decimal("100.123456789"),
+                        high=Decimal("102.987654321"), low=Decimal("99.012345678"),
+                        close=Decimal("101.234567890")) for bar in _bars())
+    expected = _module().price_observations(bars, as_of=AT)
+    assert expected["atr"] == pytest.approx(3.975308643)
+    assert expected["model_version"] == "trend-price-observations-v2-fixed-atr-context"
+    with localcontext() as context:
+        context.prec = 6
+        context.traps[Inexact] = True
+        assert _module().price_observations(bars, as_of=AT) == expected
 
 
 def test_prior_channel_excludes_current_high_and_preserves_missing_external_confirmations():

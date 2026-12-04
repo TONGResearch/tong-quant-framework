@@ -1,5 +1,35 @@
 # Technical Debt Register
 
+Original-schema snapshot software (December 4): separate 0.8.2/0010 API now
+preserves original schema with source/copy/post-source hashes and legacy audit
+failure. Remaining: private receipt persistence and independent revalidation,
+full installed-runtime/source binding, CLI/operator orchestration, writer and
+crash reconciliation, encryption/capacity/inventory and real co-retention/restore.
+The new module-file fingerprint and synthetic fixtures do not satisfy those gates.
+
+Populated legacy restore (December 3): three origin variants now exercise complete
+column preservation in proposal/lineage/provider-run storage fixtures; an orphan
+lineage FK fails before copying. Remaining: other business tables/historical
+heads, authoritative domain-chain fixtures, a separately reviewed cross-schema
+content gate, original-schema archival implementation and real encrypted recovery.
+Do not promote synthetic success to source acceptance or rewrite old reports.
+
+Shared ATR context (December 3): the ordinary technical/Trend API now isolates
+Decimal subtraction, extending beyond the earlier local Korean-observer wrapper.
+Remaining: audit other Decimal/context-dependent consumers separately, qualify
+real price/corporate-action/session evidence and validate strategy/risk outcomes.
+This does not migrate old bound artifacts; rebuild explicitly from retained
+inputs for current versions. Publication-candidate review and full launch/
+encrypted recovery acceptance remain distinct from this numeric repair.
+
+Korean pullback foundation (December 2): exact entry/exit/timeout/resistance,
+new-high, surge, doji, fivefold-volume and position-risk definitions remain open.
+Next work is predeclared variant/parameter review, market liquidity calibration,
+as-of intraday/flow/universe/session evidence and cost-aware chronological OOS.
+Current daily observations and synthetic tests cannot establish holding periods,
+profitability, execution feasibility or original-author fidelity. No auto-running
+research/report/scheduler integration or paper/live path is implemented.
+
 H3 sign-role evidence (November 23): fixed-byte metadata now binds selected XML
 affixes, adjacent punctuation and preceding lexical headings without reading
 numeric subtrees. Remaining numeric-text/economic contribution sign, complete

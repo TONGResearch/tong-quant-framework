@@ -39,6 +39,8 @@ required_commands = [
   ".venv/bin/python scripts/check_project_governance.py",
 ]
 required_documents = [
+  "docs/investment-principles-v1.zh-CN.md",
+  "docs/korean-pullback-short-term-v0.zh-CN.md",
   "docs/msft-h3-definition-review-2026-11-19.md",
   "docs/sec-window-inventory-2026-11-18.md",
   "docs/proposals/sec-filing-change-comparison-v1.md",
@@ -282,6 +284,13 @@ title = "Real nonfinancial filing inputs and exact monetary units"
 status = "completed"
 document = "docs/work-packages/wp-research-004.md"
 depends_on = ["WP-RESEARCH-003"]
+
+[[work_packages]]
+id = "WP-RESEARCH-005"
+title = "Korean short-term pullback research foundation"
+status = "ready"
+document = "docs/work-packages/wp-research-005.md"
+depends_on = ["WP-RESEARCH-002"]
 
 [[work_packages]]
 id = "WP-LAUNCH-001"

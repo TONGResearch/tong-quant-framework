@@ -1,0 +1,52 @@
+# Work Package: WP-RESEARCH-005
+
+Status: `ready`
+
+## Authorization And Scope
+
+On December 2 Tong requested recording and beginning construction of the Korean
+trader short-term method, explicitly adapting turnover thresholds by market.
+This authorizes the bounded research foundation, not strategy admission or orders.
+Work on this package only for this slice; existing launch/archive work stays intact.
+
+Record translated screenshot rules, unresolved predicates and two distinct
+resistance variants. Add an opt-in pure observation API using checked daily bars,
+existing technical diagnostics and the universal research WATCH Signal. Add
+strict per-market configuration, synthetic tests and explicit research-only flags.
+No scheduler, report persistence, provider capture, scoring or execution changes.
+
+The owner's December 2 follow-up adds cross-horizon short-selection and long-run
+growth with portfolio risk-buffering principles. Record them in the project-level
+investment-principles-v1.zh-CN.md and architecture/agent guidance. These principles
+do not implement a joint evaluator, plugin loader or portfolio optimizer, and do
+not turn failed short trades into long holds or guarantee protection/returns.
+The subsequent clarification makes longer-horizon support a preference/ranking
+dimension, not a mandatory pass for every short strategy. Research dual-supported
+and pure short candidates separately, retaining unsupported/unknown distinctions
+and all independent rule/data/risk/validation gates. This is a documentation-only
+clarification, not a runtime gate or an additional full-suite verification claim.
+
+## Acceptance And Remaining Work
+
+Run focused causal/numeric/configuration/safety tests, Ruff, mypy, governance and
+the full regression suite. Software tests do not establish original-rule fidelity,
+valid historical sessions, source trust, profitability or a holding horizon.
+Package stays ready until precise rules, intraday/as-of inputs, market rules,
+cost-aware replay, chronological OOS and independent method review are complete.
+See ../korean-pullback-short-term-v0.zh-CN.md for the rule ledger and next steps.
+
+## December 2 Foundation Verification
+
+The 39 new synthetic cases and related technical/Signal/layering/governance scope
+pass 118 cases. The repaired runtime/test tree passes an isolated full run:
+5417 passed, six skipped, no failures/errors, 602.91 seconds. Ruff and mypy
+(329 files) pass. Independent read-only review found an ambient Decimal-context
+reproducibility defect; diagnostics now use fixed precision and a fractional-OHLC
+regression checks full-feature equality. The reviewer confirmed that repair.
+
+Follow-up investment-principle/governance documentation was completed separately
+from the frozen runtime/test tree; its scoped review found no actionable issue,
+and related configuration/observer tests pass 46 cases. All 192 governance checks
+pass. This is not an exact final publication-candidate test record, proof of
+strategy profitability, original-rule fidelity or runtime enforcement of the
+documented cross-horizon/hedging requirements. No data access, commit or push.

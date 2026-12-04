@@ -56,6 +56,7 @@ AKSHARE_CORPORATE_ACTION_VERSION = "akshare-corporate-action-v1"
 DATABASE_SCHEMA_VERSION = "0.8.3"
 DATABASE_ENGINEERING_VERSION = "database-engineering-v0.8-hardening"
 DATABASE_CONTENT_VERSION = "sqlite-iterdump-content-v1"
+DATABASE_LEGACY_ARCHIVE_VERSION = "sqlite-legacy-archive-v1"
 RESEARCH_ENGINE_VERSION = "research-engine-v0.5"
 RESEARCH_CONFIDENCE_VERSION = "research-confidence-v2-utc"
 EQUITY_NOTE_VERSION = "equity-diagnostic-note-v2-utc-context"
@@ -105,8 +106,8 @@ MARKET_VALUE_DIAGNOSTICS_VERSION = "market-value-matching-diagnostics-v2-bound-b
 MARKET_VALUE_POLICY_VERSION = "market-value-matching-policy-v1"
 FINANCIAL_INPUTS_VERSION = "financial-source-inputs-v8-utc"
 FINANCIAL_COMPARISON_VERSION = "same-filing-financial-comparison-v2-monetary"
-TECHNICAL_RESEARCH_VERSION = "technical-v0.5.5-explicit-proxy-basis"
-TECHNICAL_CALCULATIONS_VERSION = "technical-calculations-v3-latest-active"
+TECHNICAL_RESEARCH_VERSION = "technical-v0.5.6-fixed-atr-context"
+TECHNICAL_CALCULATIONS_VERSION = "technical-calculations-v4-fixed-atr-context"
 CALENDAR_PERIOD_DIAGNOSTICS_VERSION = "calendar-period-observations-v1"
 CALENDAR_YEAR_DIAGNOSTICS_VERSION = "calendar-period-observations-v2-optional-year"
 LONG_HORIZON_DIAGNOSTICS_VERSION = "monthly-yearly-observation-indicators-v1"
@@ -121,8 +122,8 @@ NASDAQ_CALENDAR_AGE_VERSION = "nasdaq-calendar-source-age-v1"
 NASDAQ_PRICE_REVIEW_VERSION = "nasdaq-price-source-review-v1"
 NASDAQ_PRICE_NOTE_VERSION = "equity-diagnostic-note-v6-nasdaq-source"
 NASDAQ_PRICE_NOTE_CONTEXT_VERSION = "equity-diagnostic-note-v7-nasdaq-comparison-context"
-TREND_RESEARCH_VERSION = "trend-v0.5.4-latest-active"
-TREND_PRICE_OBSERVATIONS_VERSION = "trend-price-observations-v1"
+TREND_RESEARCH_VERSION = "trend-v0.5.5-fixed-atr-context"
+TREND_PRICE_OBSERVATIONS_VERSION = "trend-price-observations-v2-fixed-atr-context"
 PATTERN_RESEARCH_VERSION = "pattern-china-a-v0.5.4-latest-active"
 DEPLOYMENT_PREFLIGHT_VERSION = "deployment-preflight-v1.1"
 DEPENDENCY_LOCK_VERSION = "native-dependency-lock-v1"
@@ -193,6 +194,7 @@ __all__ = [
     "DATABASE_SCHEMA_VERSION",
     "DATABASE_ENGINEERING_VERSION",
     "DATABASE_CONTENT_VERSION",
+    "DATABASE_LEGACY_ARCHIVE_VERSION",
     "DATASET_CONFIDENCE_VERSION",
     "DATA_READINESS_VERSION",
     "DATA_READINESS_GAP_VERSION",

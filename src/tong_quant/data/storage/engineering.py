@@ -15,6 +15,7 @@ from tong_quant.core.security import reject_sensitive_structure
 from tong_quant.data.storage.migrations import (
     MIGRATION_HEAD,
     MIGRATIONS,
+    PORTFOLIO_EVIDENCE_LINEAGE,
     expected_schema_definition_hash,
     schema_fingerprint,
 )
@@ -22,6 +23,7 @@ from tong_quant.data.storage.sqlite import SCHEMA, SQLiteStore
 from tong_quant.version import (
     DATABASE_CONTENT_VERSION,
     DATABASE_ENGINEERING_VERSION,
+    DATABASE_LEGACY_ARCHIVE_VERSION,
     DATABASE_SCHEMA_VERSION,
 )
 
@@ -142,6 +144,63 @@ class DatabaseRestoreReport:
             or self.source_content_hash != self.restored_content_hash
         ):
             raise ValueError("same-schema restore must preserve logical content")
+
+
+@dataclass(frozen=True, slots=True)
+class LegacyDatabaseArchiveManifest:
+    """Verified historical snapshot bytes, not a persisted or approved recovery run."""
+
+    source_path: Path
+    destination_path: Path
+    started_at: datetime
+    completed_at: datetime
+    source_audit: DatabaseIntegrityReport
+    copy_audit: DatabaseIntegrityReport
+    post_source_audit: DatabaseIntegrityReport
+    source_content_hash: str
+    archive_content_hash: str
+    post_source_content_hash: str
+    archive_sha256: str
+    archive_size_bytes: int
+    schema_definition_hash: str
+    implementation_module_sha256: str
+    sqlite_version: str
+    content_model_version: str = DATABASE_CONTENT_VERSION
+    model_version: str = DATABASE_LEGACY_ARCHIVE_VERSION
+
+    def __post_init__(self) -> None:
+        for report in (self.source_audit, self.copy_audit, self.post_source_audit):
+            _require_legacy_archive_source(report)
+            _archive_utc(report.checked_at)
+        clocks = tuple(_archive_utc(value) for value in (
+            self.started_at, self.source_audit.checked_at, self.copy_audit.checked_at,
+            self.post_source_audit.checked_at, self.completed_at,
+        ))
+        if (self.source_path == self.destination_path
+                or clocks != tuple(sorted(clocks))
+                or self.archive_size_bytes < 1
+                or self.source_audit.audit_hash != self.copy_audit.audit_hash
+                or self.source_audit.audit_hash != self.post_source_audit.audit_hash
+                or self.source_audit.table_counts != self.copy_audit.table_counts
+                or self.source_audit.table_counts != self.post_source_audit.table_counts
+                or self.source_content_hash != self.archive_content_hash
+                or self.source_content_hash != self.post_source_content_hash
+                or self.content_model_version != DATABASE_CONTENT_VERSION
+                or self.model_version != DATABASE_LEGACY_ARCHIVE_VERSION
+                or self.sqlite_version != sqlite3.sqlite_version
+                or self.schema_definition_hash != expected_schema_definition_hash(
+                    PORTFOLIO_EVIDENCE_LINEAGE.migration_id, current_schema_definition=SCHEMA,
+                )):
+            raise ValueError("legacy archive requires unchanged historical schema and content")
+        for digest in (
+            self.source_content_hash, self.archive_sha256,
+            self.schema_definition_hash, self.implementation_module_sha256,
+        ):
+            if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+                raise ValueError("legacy archive identities require SHA-256 digests")
+    @property
+    def archive_id(self) -> str:
+        return _stable_hash(_legacy_archive_identity(self))
 
 
 BackupProgress = Callable[[int, int, int], None]
@@ -318,6 +377,66 @@ class SQLiteBackupService:
             temporary.unlink(missing_ok=True)
             raise
 
+    def create_legacy_archive(
+        self,
+        *,
+        source_path: Path,
+        destination_path: Path,
+    ) -> LegacyDatabaseArchiveManifest:
+        """Snapshot exactly 0.8.2/0010 without migration; private receipt storage is separate."""
+        started_at = _archive_utc(self.clock())
+        source, destination = _safe_operation_paths(source_path, destination_path)
+        _require_distinct_new_destination(source, destination)
+        source_report = self.integrity_service.audit(source)
+        _require_legacy_archive_source(source_report)
+        _archive_utc(source_report.checked_at)
+        source_content_hash = _logical_dump_hash(source)
+        implementation_hash = _file_sha256(Path(__file__))
+        temporary = _copy_to_temporary(
+            source=source, destination=destination,
+            pages_per_step=self.pages_per_step, progress=self.progress,
+        )
+        try:
+            copy_report = self.integrity_service.audit(temporary)
+            _require_legacy_archive_source(copy_report)
+            archive_content_hash = _logical_dump_hash(temporary)
+            post_report = self.integrity_service.audit(source)
+            _require_legacy_archive_source(post_report)
+            post_content_hash = _logical_dump_hash(source)
+            if (source_report.audit_hash != copy_report.audit_hash
+                    or source_report.audit_hash != post_report.audit_hash
+                    or source_report.table_counts != copy_report.table_counts
+                    or source_report.table_counts != post_report.table_counts
+                    or source_content_hash != archive_content_hash
+                    or source_content_hash != post_content_hash
+                    or implementation_hash != _file_sha256(Path(__file__))):
+                raise DatabaseIntegrityError("legacy archive source or snapshot changed")
+            completed_at = _archive_utc(self.clock())
+            definition_hash = expected_schema_definition_hash(
+                PORTFOLIO_EVIDENCE_LINEAGE.migration_id, current_schema_definition=SCHEMA,
+            )
+            if definition_hash is None:
+                raise DatabaseIntegrityError("legacy archive schema definition is unknown")
+            manifest = LegacyDatabaseArchiveManifest(
+                source_path=source, destination_path=destination,
+                started_at=started_at, completed_at=completed_at,
+                source_audit=source_report, copy_audit=copy_report,
+                post_source_audit=post_report,
+                source_content_hash=source_content_hash,
+                archive_content_hash=archive_content_hash,
+                post_source_content_hash=post_content_hash,
+                archive_sha256=_file_sha256(temporary),
+                archive_size_bytes=temporary.stat().st_size,
+                schema_definition_hash=definition_hash,
+                implementation_module_sha256=implementation_hash,
+                sqlite_version=sqlite3.sqlite_version,
+            )
+            _publish_without_overwrite(temporary, destination)
+            return manifest
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+
     def dry_run_restore(
         self,
         *,
@@ -476,6 +595,53 @@ def database_restore_json(report: DatabaseRestoreReport) -> dict[str, object]:
         "same_schema_content_verified": report.same_schema_content_verified,
         "content_model_version": report.content_model_version,
         "model_version": report.model_version,
+    }
+
+
+def database_legacy_archive_json(manifest: LegacyDatabaseArchiveManifest) -> dict[str, object]:
+    return {
+        "archive_id": manifest.archive_id,
+        "source_path": str(manifest.source_path),
+        "destination_path": str(manifest.destination_path),
+        **_legacy_archive_identity(manifest),
+        "source_audit": database_integrity_json(manifest.source_audit),
+        "copy_audit": database_integrity_json(manifest.copy_audit),
+        "post_source_audit": database_integrity_json(manifest.post_source_audit),
+        "schema_preserved": True,
+        "migration_applied": False,
+        "archive_bytes_verified": True,
+        "receipt_persisted": False,
+        "recovery_run_complete": False,
+        "source_pit_or_execution_approved": False,
+        "implementation_binding_scope": "engineering_module_source_not_runtime_attestation",
+    }
+
+
+def _legacy_archive_identity(manifest: LegacyDatabaseArchiveManifest) -> dict[str, object]:
+    source = manifest.source_audit
+    return {
+        "model_version": DATABASE_LEGACY_ARCHIVE_VERSION,
+        "content_model_version": DATABASE_CONTENT_VERSION,
+        "schema_version": source.schema_version,
+        "migration_head": source.migration_head,
+        "schema_fingerprint": source.schema_fingerprint,
+        "schema_definition_hash": manifest.schema_definition_hash,
+        "source_audit_hash": source.audit_hash,
+        "copy_audit_hash": manifest.copy_audit.audit_hash,
+        "post_source_audit_hash": manifest.post_source_audit.audit_hash,
+        "source_content_hash": manifest.source_content_hash,
+        "archive_content_hash": manifest.archive_content_hash,
+        "post_source_content_hash": manifest.post_source_content_hash,
+        "archive_sha256": manifest.archive_sha256,
+        "archive_size_bytes": manifest.archive_size_bytes,
+        "implementation_module_sha256": manifest.implementation_module_sha256,
+        "sqlite_version": sqlite3.sqlite_version,
+        "started_at": _archive_utc(manifest.started_at).isoformat(),
+        "completed_at": _archive_utc(manifest.completed_at).isoformat(),
+        "source_checked_at": _archive_utc(source.checked_at).isoformat(),
+        "copy_checked_at": _archive_utc(manifest.copy_audit.checked_at).isoformat(),
+        "post_source_checked_at": _archive_utc(manifest.post_source_audit.checked_at).isoformat(),
+        "table_counts": {item.table: item.rows for item in source.table_counts},
     }
 
 
@@ -778,6 +944,32 @@ def _require_restorable(report: DatabaseIntegrityReport) -> None:
         )
 
 
+def _require_legacy_archive_source(report: DatabaseIntegrityReport) -> None:
+    if not all((
+        report.status is DatabaseAuditStatus.FAILED,
+        report.error_code == "database_integrity_check_failed",
+        report.schema_version == "0.8.2",
+        report.migration_head == PORTFOLIO_EVIDENCE_LINEAGE.migration_id,
+        report.requires_migration is True,
+        report.integrity_messages == ("ok",),
+        report.foreign_key_violations == (),
+        report.migration_checksums_valid is True,
+        report.migration_ledger_is_prefix is True,
+        report.schema_fingerprint_valid is True,
+        report.schema_definition_valid is True,
+        report.credential_columns_absent is True,
+        bool(report.schema_fingerprint),
+        report.schema_fingerprint == report.computed_schema_fingerprint,
+    )):
+        raise DatabaseIntegrityError("database failed original-schema archive audit")
+
+
+def _archive_utc(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("legacy archive clocks must be timezone-aware")
+    return value.astimezone(UTC)
+
+
 def _file_sha256(path: Path) -> str:
     digest = sha256()
     with path.open("rb") as source_file:
@@ -825,6 +1017,7 @@ __all__ = [
     "DatabaseAuditStatus",
     "DatabaseBackupManifest",
     "DatabaseIntegrityReport",
+    "LegacyDatabaseArchiveManifest",
     "DatabaseRestoreReport",
     "DatabaseTableCount",
     "ForeignKeyViolation",
@@ -832,6 +1025,7 @@ __all__ = [
     "SQLiteIntegrityService",
     "database_backup_json",
     "database_integrity_json",
+    "database_legacy_archive_json",
     "database_restore_json",
     "serialize_database_report",
 ]

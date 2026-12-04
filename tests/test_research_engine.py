@@ -649,6 +649,7 @@ def test_trend_price_extraction_preserves_existing_full_assessment_hash(case, di
     from hashlib import sha256
 
     from tong_quant.data.financial_inputs import financial_input_json
+    from tong_quant.version import TREND_RESEARCH_VERSION
 
     bars = _bars(40)
     current = replace(bars[-1], open=Decimal(14), close=Decimal(15), high=Decimal(16),
@@ -658,9 +659,16 @@ def test_trend_price_extraction_preserves_existing_full_assessment_hash(case, di
     series = bars if case == "no_breakout" else (
         *tuple(replace(bar, volume=Decimal(0)) if case == "zero_volume" else bar
                for bar in bars[:-1]), current)
-    module = TrendResearchModule()
+    legacy_version = "trend-v0.5.4-latest-active"
+    module = TrendResearchModule(model_version=legacy_version)
     result = module.evaluate(_context(bars=series, evidence=evidence), {})
     assert sha256(financial_input_json(asdict(result)).encode()).hexdigest() == digest
+    current = TrendResearchModule().evaluate(_context(bars=series, evidence=evidence), {})
+    assert TREND_RESEARCH_VERSION == "trend-v0.5.5-fixed-atr-context"
+    expected = replace(result, model_version=TREND_RESEARCH_VERSION, evidence=tuple(
+        replace(item, calculation_version=TREND_RESEARCH_VERSION)
+        if item.calculation_version == legacy_version else item for item in result.evidence))
+    assert asdict(current) == asdict(expected)
     partial = module.evaluate(_context(bars=series), {})
     assert partial.conclusion is ResearchConclusion.INSUFFICIENT_DATA and partial.score is None
 
@@ -2113,7 +2121,7 @@ def test_technical_return_uses_five_complete_observation_intervals() -> None:
     assert first.features["monthly_trend_basis"] == "21_OBSERVATIONS_PROXY_NOT_CALENDAR_MONTH"
     assert first.features["position_52_week_basis"] == "252_OBSERVATIONS_PROXY"
     assert first.features["calendar_period_scoring_admitted"] is False
-    assert first.model_version == "technical-v0.5.5-explicit-proxy-basis"
+    assert first.model_version == "technical-v0.5.6-fixed-atr-context"
 
 
 def test_technical_warmup_includes_every_configured_window() -> None:

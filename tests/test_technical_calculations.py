@@ -1,7 +1,8 @@
 import ast
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_DOWN, ROUND_UP, Decimal, Inexact, Rounded, localcontext
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -284,6 +285,51 @@ def test_atr_includes_gaps_and_is_not_a_fill_price():
     bars = _bars([10, 20, 20])
     assert atr(bars, 2) == pytest.approx((10.1 + 0.2) / 2)
     assert atr(bars[:2], 2) is None
+
+
+@pytest.mark.parametrize("precision,rounding,traps", [
+    (3, ROUND_DOWN, False), (6, ROUND_UP, False),
+    (28, ROUND_DOWN, True), (60, ROUND_UP, True),
+])
+def test_atr_and_complete_diagnostics_ignore_ambient_decimal_context(precision, rounding, traps):
+    bars = tuple(replace(bar, open=Decimal("100.123456789"),
+                        high=Decimal("102.987654321"), low=Decimal("99.012345678"),
+                        close=Decimal("101.234567890")) for bar in _bars([100] * 40))
+    exact_ranges = [max(Fraction(current.high) - Fraction(current.low),
+                        abs(Fraction(current.high) - Fraction(previous.close)),
+                        abs(Fraction(current.low) - Fraction(previous.close)))
+                    for previous, current in zip(bars[-15:-1], bars[-14:], strict=True)]
+    reference = sum(float(value) for value in exact_ranges) / 14
+    expected = _diagnostics(bars)
+    assert expected["technical_atr"] == reference
+    with localcontext() as context:
+        context.prec = precision
+        context.rounding = rounding
+        context.Emax, context.Emin = 0, 0
+        context.traps[Inexact] = context.traps[Rounded] = traps
+        context.clear_flags()
+        settings = (context.prec, context.rounding, context.Emax, context.Emin,
+                    dict(context.traps), dict(context.flags))
+        assert atr(bars, 14) == reference
+        assert _diagnostics(bars) == expected
+        assert settings == (context.prec, context.rounding, context.Emax, context.Emin,
+                            dict(context.traps), dict(context.flags))
+
+
+def test_confirmed_startup_references_are_decimal_context_independent():
+    parameters = TechnicalParameters(triple_periods=(2, 3, 4), atr_period=2)
+    bars = _bars([10] * 4 + [14, 15, 14.5])
+    trigger = replace(bars[3], open=Decimal(8), close=Decimal(12),
+                      low=Decimal(7), high=Decimal(13))
+    bars = (*bars[:3], trigger, *bars[4:])
+    offset = Decimal("0.123456789123")
+    bars = tuple(replace(bar, high=bar.high + offset, low=bar.low - offset) for bar in bars)
+    expected = startup_observation(bars, parameters)
+    assert expected.state == "CONFIRMED" and expected.trailing_reference is not None
+    with localcontext() as context:
+        context.prec = 6
+        context.traps[Inexact] = True
+        assert startup_observation(bars, parameters) == expected
 
 
 def test_new_technical_code_has_no_trading_dependencies():

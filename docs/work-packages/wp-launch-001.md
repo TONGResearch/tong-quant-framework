@@ -51,6 +51,37 @@ relaxed by this statement, and a losing trade cannot silently change its horizon
 
 ## Current implementation slice
 
+December 4 original-schema snapshot API implements the first software slice of
+the December 2 archival design: exactly 0.8.2/0010 admission, no initialization,
+source/copy/post-source content checks and non-overwrite publication. Its manifest
+preserves legacy audit failure and explicitly leaves receipt/recovery completion
+false. No CLI or private operation; encrypted destination/inventory, receipt
+persistence/reverification, writer/crash protocol and real recovery remain open.
+Existing backup/restore semantics are unchanged; see the runbook for verification.
+
+December 3 populated-lineage restore follow-up adds four storage-only synthetic
+regressions: three origin variants retain complete proposal/lineage/provider-run
+rows across 0010 to 0011, and one orphan proposal reference fails before copying.
+Source bytes/audit identity remain unchanged; migrated reports do not claim
+same-schema content equality. No runtime migration, generic cross-schema content
+guard, source qualification, archive implementation or acceptance is added.
+See the deployment runbook for final verification and remaining recovery gates.
+
+December 3 shared ATR repair: reproduce caller-context-dependent subtraction with
+an unchanged technical input hash, then isolate that arithmetic in a fixed
+34-digit context. Prospective Technical and Trend version labels distinguish new
+observations; current source-bound recomputation rejects old receipts without
+rewriting them. Eight new synthetic cases cover the direct API and downstream
+startup/Trend/display path. Related scope passes 569 cases; the isolated full code/
+test tree passes 5425 with six skips and no failures/errors. Independent scoped
+review found no actionable issue; see the technical audit for the interrupted
+first run, complete nine-field compatibility comparison and verification limits.
+Period/native opt-ins retain their within-version default behavior; prospective
+calculation upgrades intentionally change derived receipts, not stored history.
+This bounded
+numeric repair does not qualify sources, complete the research loop, admit an
+investment strategy or change ready/not-accepted status or execution permissions.
+
 November 30 opt-in `--trend-binding` closes the caller-self-hash-only boundary
 for newly bound trend price/volume observations: original source rows, explicit
 module parameters and the daily binding are recomputed at both build and render.

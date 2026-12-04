@@ -1,5 +1,14 @@
 # Tong Quant Architecture Overview
 
+December 2 research extension: the Korean pullback observer reuses checked daily
+bars, technical diagnostics and a research WATCH Signal with a separate disabled
+market policy. No automatic report/display/strategy/execution edge is added.
+The owner's cross-horizon and growth-plus-hedging design requirements are in
+investment-principles-v1.zh-CN.md. Existing ResearchModule/Validation protocols
+are reusable foundations; the strategies package is still a placeholder, not a
+complete plugin loader or order/fill simulator. Joint horizon qualification,
+portfolio-hedge validation and automatic display mounting remain future work.
+
 November 16 MSFT dimension proposal: retained source/body verification -> one-off
 expanded-name/context/ancestor inventory -> explicit source/dimension binding
 design, not runtime parsing or source admission. Six axes/17 pair observations

@@ -1,5 +1,51 @@
 # Tong Quant Framework Agent Guidance
 
+December 4 original-schema snapshot software adds a separate
+SQLiteBackupService.create_legacy_archive API for exactly 0.8.2/0010. It never
+initializes/migrates and preserves failed legacy audits alongside separate
+source/copy/post-source content checks. Returned snapshot manifests explicitly
+have receipt_persisted=false and recovery_run_complete=false. The engineering
+module source-file hash is not full runtime attestation. No CLI, private backup,
+encrypted-destination approval, writer barrier, crash recovery or readiness/
+execution promotion follows. Existing backup/restore semantics stay unchanged;
+see the superseding December 4 runbook section before any future operator work.
+
+December 3 ATR reproducibility repair fixes shared Decimal subtraction to an
+isolated 34-digit context, then retains the existing float true-range mean.
+Technical calculation/research and Trend observation/research versions advance
+prospectively; current recomputation rejects old bound receipts rather than
+rewriting them. See the December 3 addendum in the technical implementation audit.
+New default change-digest receipts intentionally differ with the calculation
+version; period/native opt-ins preserve defaults within one calculation version,
+not across method upgrades. Frozen synthetic old bytes remain regression evidence,
+not a historical-algorithm dispatcher or permission to relabel old reports.
+This numeric boundary does not establish source/PIT or strategy/trading validity.
+
+Owner investment principles (December 2) are recorded in
+docs/investment-principles-v1.zh-CN.md. Future bullish short-term research should
+separately assess longer-horizon business/valuation/trend support, exact short
+entry/exit/time-risk logic, and combined portfolio exposures. Long support cannot
+turn a failed short trade into an indefinite hold. Macro-growth plus diversifying
+or hedging assets is a testable portfolio objective, not short-term protection or
+guaranteed long-term return. These are design/validation requirements, not newly
+implemented evaluators or permission to activate strategies/allocate/rebalance.
+Reuse shared inputs/indicators/Signal/ResearchReport/Validation contracts; keep
+undefined 271 predicates unassessed and correlated evidence nonindependent.
+Owner clarification: longer-horizon support is a preference/ranking dimension,
+not a universal hard gate for short strategies. Preserve dual-supported and pure
+short-term candidates; distinguish unsupported from unknown background evidence.
+Pure short strategies still need their own valid rules/data, risk and validation,
+and cannot rely on eventual recovery or silently convert to long holdings.
+
+December 2 short-term method authorization: WP-RESEARCH-005 records the translated
+Korean new-high/pullback method and adds an opt-in observation foundation only.
+Read docs/korean-pullback-short-term-v0.zh-CN.md. The separate research profile
+stays disabled; per-market notional/rank thresholds remain uncalibrated by default.
+The public observer returns RESEARCH/WATCH, not admitted entry/add/exit signals.
+Daily final bars cannot simulate pre-close knowledge. Keep unresolved predicates,
+flow/calendar/source/validation gaps, long-term holdings and correlated technical
+families distinct. Do not fill unknowns, activate schedulers or relax existing gates.
+
 ## Developer Context
 
 - Owner: Tong Li
@@ -190,6 +236,8 @@ and single read-only transaction, retaining missing/latest failures and revision
 Uninspected counts are null; insufficient warmup is not unchanged. Optional
 --with-period-context now adds weekly/monthly context; see
 docs/equity-period-changes-2026-11-17.md. No opt-in preserves v1 bytes/hashes.
+This opt-in byte-preservation contract is within the same calculation version;
+the December 3 fixed-context ATR version intentionally changes derived receipts.
 Period calculations reuse original snapshots and existing long-horizon formulas;
 different ended periods are NOT_ALIGNED, not same-period improvement. Calendar
 rollover is not a new price row or verified session close. Never fill missing or
@@ -1545,6 +1593,10 @@ with acceptance of WP-LAUNCH-001, Paper, PIT or live operation.
   nondefault 0.8.2 provider origin. Close fixture connections before byte pins;
   do not confuse SQLite checkpoint timing with a runtime restore mutation.
   These cases do not authenticate historical files or all FK/content shapes.
+- The December 2 runbook archival proposal is design only: keep original-schema
+  retention separate from current-schema backup and migrated restore. Do not
+  implement private-data operation, weaken audit admission or claim the proposed
+  synthetic acceptance matrix has run merely because existing tests pass.
 - Audit registered provider artifact bytes with the database's explicit storage
   root before and after migration to another device. A registry/file hash match
   is not a full backup, source authentication or PIT approval; unregistered rule

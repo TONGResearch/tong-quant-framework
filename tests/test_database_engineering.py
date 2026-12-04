@@ -17,6 +17,7 @@ from tong_quant.data.storage.engineering import (
     SQLiteBackupService,
     SQLiteIntegrityService,
     database_integrity_json,
+    database_legacy_archive_json,
 )
 from tong_quant.data.storage.migrations import (
     CNINFO_ARTIFACT_CAPTURE,
@@ -326,6 +327,529 @@ def test_legacy_restore_rejects_orphan_before_copying(
     assert list(tmp_path.glob(".restored.sqlite3.*.tmp")) == []
     assert source.read_bytes() == original_bytes
     assert integrity.audit(source).audit_hash == before.audit_hash
+
+
+def _populate_legacy_lineage(source: Path, origin: str, reference: str | None) -> None:
+    """Storage-only fixtures, not semantically admitted research or validation."""
+    payload = json.dumps(
+        {
+            "note": 'Synthetic "quoted" \\ slash \u4e2d\u6587',
+            "nested": [False, None, "line\nbreak"],
+        },
+        ensure_ascii=True, separators=(",", ":"),
+    )
+    with closing(sqlite3.connect(source)) as connection, connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute(
+            """
+            INSERT INTO portfolio_proposals (
+                proposal_id, as_of, base_currency, status, cash_weight,
+                target_volatility, expected_portfolio_volatility, expected_max_drawdown,
+                concentration_summary_json, exposure_summary_json, correlation_summary_json,
+                reasons_json, limitations_json, metadata_json, model_version, ingested_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            ("synthetic-proposal", NOW.isoformat(), "USD", "conditional", 0.875,
+             0.125, 0.03125, 0.0625, payload, payload, payload, '["storage-only"]',
+             '["not strategy evidence"]', payload, "synthetic-portfolio-v1", NOW.isoformat()),
+        )
+        connection.executemany(
+            """
+            INSERT INTO portfolio_evidence_references (
+                proposal_id, instrument_id, research_report_id, investment_assessment_id,
+                investment_assessment_status, investment_score_id, investment_score,
+                investment_confidence, validation_report_id, validation_status,
+                validation_generated_at, validation_configuration_hash,
+                validation_model_version, ingested_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                ("synthetic-proposal", "US:SYNTH-A", "research-a", "assessment-a", "completed",
+                 "score-a", 83.125, 71.25, "validation-a", "reliable", NOW.isoformat(),
+                 "a" * 64, "synthetic-validation-v1", NOW.isoformat()),
+                ("synthetic-proposal", "US:SYNTH-B", "research-b", "assessment-b", "low_confidence",
+                 "score-b", 62.5, 38.75, "validation-b", "conditionally_reliable", NOW.isoformat(),
+                 "b" * 64, "synthetic-validation-v2", NOW.isoformat()),
+            ],
+        )
+        connection.execute(
+            "UPDATE provider_contract_runs SET run_origin = ?, origin_reference = ? "
+            "WHERE run_id = ?",
+            (origin, reference, "legacy-run"),
+        )
+
+
+def _legacy_lineage_rows(path: Path) -> dict[str, tuple[tuple[object, ...], ...]]:
+    tables = ("portfolio_proposals", "portfolio_evidence_references", "provider_contract_runs")
+    with closing(sqlite3.connect(path)) as connection:
+        return {
+            table: tuple(sorted(connection.execute(f'SELECT * FROM "{table}"').fetchall()))
+            for table in tables
+        }
+
+
+@pytest.mark.parametrize(
+    ("origin", "reference"),
+    (("scheduled", "synthetic-run-reference"), ("manual", "synthetic-manual-reference"),
+     ("unknown", None)),
+)
+def test_legacy_restore_preserves_populated_lineage_fields(
+    tmp_path: Path, origin: str, reference: str | None,
+) -> None:
+    source = tmp_path / "legacy.sqlite3"
+    destination = tmp_path / "restored.sqlite3"
+    _legacy_database(source, PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2")
+    _populate_legacy_lineage(source, origin, reference)
+    expected = _legacy_lineage_rows(source)
+    assert len(expected["portfolio_proposals"]) == 1
+    assert len(expected["portfolio_evidence_references"]) == 2
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    before = integrity.audit(source)
+    original_bytes = source.read_bytes()
+    original_content_hash = engineering._logical_dump_hash(source)
+    assert before.requires_migration is True
+    assert before.foreign_key_violations == ()
+    assert before.schema_definition_valid is True
+
+    report = SQLiteBackupService(integrity, clock=lambda: NOW).dry_run_restore(
+        backup_path=source, destination_path=destination,
+    )
+
+    assert _legacy_lineage_rows(destination) == expected
+    assert _legacy_lineage_rows(source) == expected
+    assert source.read_bytes() == original_bytes
+    assert engineering._logical_dump_hash(source) == original_content_hash
+    assert integrity.audit(source).audit_hash == before.audit_hash
+    assert integrity.audit(destination).passed is True
+    assert report.source_migration_head == PORTFOLIO_EVIDENCE_LINEAGE.migration_id
+    assert report.restored_migration_head == MIGRATION_HEAD
+    assert report.migration_applied is True
+    assert report.common_table_counts_match is True
+    assert report.same_schema_content_verified is False
+    assert report.source_content_hash == original_content_hash
+    assert report.source_content_hash != report.restored_content_hash
+    assert report.restored_sha256 == _sha256(destination)
+    assert destination.stat().st_mode & 0o777 == 0o600
+
+
+def test_legacy_restore_rejects_orphan_lineage_before_copying(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = tmp_path / "legacy.sqlite3"
+    destination = tmp_path / "restored.sqlite3"
+    _legacy_database(source, PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2")
+    _populate_legacy_lineage(source, "scheduled", "synthetic-run-reference")
+    with closing(sqlite3.connect(source)) as connection, connection:
+        connection.execute(
+            "UPDATE portfolio_evidence_references SET proposal_id = ? WHERE instrument_id = ?",
+            ("missing-proposal", "US:SYNTH-A"),
+        )
+    expected = _legacy_lineage_rows(source)
+    original_bytes = source.read_bytes()
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    before = integrity.audit(source)
+    assert before.passed is False
+    assert before.requires_migration is True
+    assert before.integrity_messages == ("ok",)
+    assert before.schema_version == "0.8.2"
+    for field in (
+        "migration_checksums_valid", "migration_ledger_is_prefix", "schema_fingerprint_valid",
+        "schema_definition_valid", "credential_columns_absent",
+    ):
+        assert getattr(before, field) is True
+    assert len(before.foreign_key_violations) == 1
+    assert before.foreign_key_violations[0].table == "portfolio_evidence_references"
+    assert before.foreign_key_violations[0].parent == "portfolio_proposals"
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("orphan lineage must fail before any database copy")
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="pre-restore audit"):
+        SQLiteBackupService(integrity).dry_run_restore(
+            backup_path=source, destination_path=destination,
+        )
+    assert not destination.exists()
+    assert list(tmp_path.glob(".restored.sqlite3.*.tmp")) == []
+    assert _legacy_lineage_rows(source) == expected
+    assert source.read_bytes() == original_bytes
+    assert integrity.audit(source).audit_hash == before.audit_hash
+
+
+@pytest.mark.parametrize(
+    ("origin", "reference"),
+    (("scheduled", "synthetic-run-reference"), ("manual", "synthetic-manual-reference"),
+     ("unknown", None)),
+)
+def test_original_schema_archive_preserves_populated_legacy_without_initialization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, origin: str, reference: str | None,
+) -> None:
+    source = tmp_path / "legacy.sqlite3"
+    archive = tmp_path / "retained" / "original.sqlite3"
+    restored = tmp_path / "restored.sqlite3"
+    _legacy_database(source, PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2")
+    _populate_legacy_lineage(source, origin, reference)
+    expected = _legacy_lineage_rows(source)
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    before = integrity.audit(source)
+    source_bytes = source.read_bytes()
+    service = SQLiteBackupService(integrity, clock=lambda: NOW, pages_per_step=1)
+
+    def forbidden_initialize(self: SQLiteStore) -> None:
+        raise AssertionError("original-schema archive must never initialize or migrate")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(SQLiteStore, "initialize", forbidden_initialize)
+        manifest = service.create_legacy_archive(source_path=source, destination_path=archive)
+
+    assert _legacy_lineage_rows(archive) == expected
+    assert source.read_bytes() == source_bytes
+    assert integrity.audit(source).audit_hash == before.audit_hash
+    assert integrity.audit(archive).requires_migration is True
+    assert integrity.audit(archive).schema_version == "0.8.2"
+    assert manifest.source_audit.status is DatabaseAuditStatus.FAILED
+    assert manifest.copy_audit.status is DatabaseAuditStatus.FAILED
+    assert manifest.post_source_audit.status is DatabaseAuditStatus.FAILED
+    assert manifest.source_audit.audit_hash == manifest.copy_audit.audit_hash == before.audit_hash
+    assert manifest.source_content_hash == manifest.archive_content_hash
+    assert manifest.source_content_hash == manifest.post_source_content_hash
+    assert manifest.archive_sha256 == _sha256(archive)
+    assert manifest.archive_size_bytes == archive.stat().st_size
+    assert archive.stat().st_mode & 0o777 == 0o600
+    assert manifest.implementation_module_sha256 == _sha256(Path(engineering.__file__))
+    document = database_legacy_archive_json(manifest)
+    assert document["schema_preserved"] is True
+    assert document["migration_applied"] is False
+    assert document["archive_bytes_verified"] is True
+    for field in ("receipt_persisted", "recovery_run_complete", "source_pit_or_execution_approved"):
+        assert document[field] is False
+    assert document["source_audit"]["status"] == "failed"
+    assert json.loads(engineering.serialize_database_report(document))["archive_id"] == (
+        manifest.archive_id
+    )
+    assert replace(manifest, completed_at=NOW + timedelta(seconds=1)).archive_id != (
+        manifest.archive_id
+    )
+    assert list(archive.parent.glob(".original.sqlite3.*.tmp")) == []
+    with pytest.raises(DatabaseIntegrityError, match="pre-backup audit"):
+        service.create_backup(source_path=source, destination_path=tmp_path / "not-current.sqlite3")
+    archive_bytes = archive.read_bytes()
+    report = service.dry_run_restore(backup_path=archive, destination_path=restored)
+    assert report.migration_applied is True
+    assert report.same_schema_content_verified is False
+    assert _legacy_lineage_rows(restored) == expected
+    assert archive.read_bytes() == archive_bytes
+    assert source.read_bytes() == source_bytes
+
+
+@pytest.fixture
+def archivable_legacy_source(tmp_path: Path) -> Path:
+    source = tmp_path / "legacy.sqlite3"
+    _legacy_database(source, PORTFOLIO_EVIDENCE_LINEAGE.migration_id, "0.8.2")
+    _populate_legacy_lineage(source, "scheduled", "synthetic-run-reference")
+    return source
+
+
+@pytest.mark.parametrize(
+    "field",
+    ("requires_migration", "migration_checksums_valid", "migration_ledger_is_prefix",
+     "schema_fingerprint_valid", "schema_definition_valid", "credential_columns_absent"),
+)
+@pytest.mark.parametrize("bad_value", (False, 1, None))
+def test_original_schema_archive_rejects_every_invalid_boolean_guard_before_copy(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    field: str, bad_value: object,
+) -> None:
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    valid = integrity.audit(archivable_legacy_source)
+    invalid = replace(valid, **{field: bad_value})
+    source_bytes = archivable_legacy_source.read_bytes()
+    destination = tmp_path / "archive.sqlite3"
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("failed legacy guard must reject before copy")
+
+    monkeypatch.setattr(SQLiteIntegrityService, "audit", lambda self, path: invalid)
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="original-schema archive audit"):
+        SQLiteBackupService(integrity, clock=lambda: NOW).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=destination,
+        )
+    assert not destination.exists()
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+    assert archivable_legacy_source.read_bytes() == source_bytes
+
+
+@pytest.mark.parametrize(
+    ("head", "schema_version"),
+    ((MIGRATION_HEAD, "0.8.3"), (PROVIDER_CONTRACT_RUN_ORIGIN.migration_id, "0.8.1"),
+     (PROVIDER_CALIBRATION_ATTEMPTS.migration_id, "0.8.0"),
+     (CNINFO_ARTIFACT_CAPTURE.migration_id, "0.8.0")),
+)
+def test_original_schema_archive_rejects_other_versions_before_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, head: str, schema_version: str,
+) -> None:
+    source = tmp_path / "source.sqlite3"
+    if head == MIGRATION_HEAD:
+        _database(source)
+    else:
+        _legacy_database(source, head, schema_version)
+    source_bytes = source.read_bytes()
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("unsupported historical scope must reject before copy")
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="original-schema archive audit"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert source.read_bytes() == source_bytes
+    assert not (tmp_path / "archive.sqlite3").exists()
+
+
+@pytest.mark.parametrize("defect", ("orphan", "checksum", "definition", "nul"))
+def test_original_schema_archive_rejects_real_storage_defects_before_copy(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, defect: str,
+) -> None:
+    with closing(sqlite3.connect(archivable_legacy_source)) as connection, connection:
+        if defect == "orphan":
+            connection.execute("UPDATE portfolio_evidence_references SET proposal_id = 'missing'")
+        elif defect == "checksum":
+            connection.execute("UPDATE schema_migrations SET checksum = ?", ("f" * 64,))
+        elif defect == "definition":
+            connection.execute(
+                "UPDATE schema_fingerprints SET schema_definition_hash = ?", ("f" * 64,),
+            )
+        else:
+            connection.execute("UPDATE portfolio_proposals SET metadata_json = ?", ("bad\x00text",))
+    source_bytes = archivable_legacy_source.read_bytes()
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("storage defects must reject before copy")
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="original-schema archive audit|NUL text"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert archivable_legacy_source.read_bytes() == source_bytes
+    assert not (tmp_path / "archive.sqlite3").exists()
+
+
+@pytest.mark.parametrize("target", ("source", "copy"))
+def test_original_schema_archive_rejects_same_count_content_drift(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str,
+) -> None:
+    original_copy = engineering._copy_to_temporary
+    copied_paths = []
+
+    def changing_copy(**kwargs: object) -> Path:
+        copied = original_copy(**kwargs)
+        copied_paths.append(copied)
+        changed = archivable_legacy_source if target == "source" else copied
+        with closing(sqlite3.connect(changed)) as connection, connection:
+            connection.execute(
+                "UPDATE provider_contract_runs SET implementation_version = 'changed'"
+            )
+        return copied
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", changing_copy)
+    with pytest.raises(DatabaseIntegrityError, match="source or snapshot changed"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert not (tmp_path / "archive.sqlite3").exists()
+    assert copied_paths and all(not path.exists() for path in copied_paths)
+
+
+def test_original_schema_archive_does_not_overwrite_destination_race(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    publish = engineering._publish_without_overwrite
+    destination = tmp_path / "archive.sqlite3"
+    source_bytes = archivable_legacy_source.read_bytes()
+
+    def racing_publish(temporary: Path, destination: Path) -> None:
+        destination.write_bytes(b"race-owned-file")
+        publish(temporary, destination)
+
+    monkeypatch.setattr(engineering, "_publish_without_overwrite", racing_publish)
+    with pytest.raises(DatabaseIntegrityError, match="overwrite is disabled"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=destination,
+        )
+    assert destination.read_bytes() == b"race-owned-file"
+    assert archivable_legacy_source.read_bytes() == source_bytes
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+
+
+def test_original_schema_archive_copy_exception_removes_temporary(
+    archivable_legacy_source: Path, tmp_path: Path,
+) -> None:
+    def interrupted(status: int, remaining: int, total: int) -> None:
+        raise RuntimeError("synthetic interruption")
+
+    with pytest.raises(RuntimeError, match="synthetic interruption"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+            progress=interrupted, pages_per_step=1,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert not (tmp_path / "archive.sqlite3").exists()
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+
+
+@pytest.mark.parametrize("clock_kind", ("naive", "reversed"))
+def test_original_schema_archive_rejects_invalid_clock_without_publication(
+    archivable_legacy_source: Path, tmp_path: Path, clock_kind: str,
+) -> None:
+    clock_values = iter((NOW.replace(tzinfo=None), NOW) if clock_kind == "naive"
+                        else (NOW + timedelta(seconds=1), NOW))
+    with pytest.raises(ValueError, match="clocks must be timezone-aware|unchanged historical"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: next(clock_values),
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert not (tmp_path / "archive.sqlite3").exists()
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (("status", DatabaseAuditStatus.PASSED), ("error_code", "unexpected_failure"),
+     ("schema_version", ""), ("migration_head", "unknown_head"),
+     ("integrity_messages", ("not ok",)), ("schema_fingerprint", ""),
+     ("computed_schema_fingerprint", "f" * 64),
+     ("foreign_key_violations", (engineering.ForeignKeyViolation("child", 1, "parent", 0),))),
+)
+def test_original_schema_archive_rejects_inconsistent_audit_identity_before_copy(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    field: str, value: object,
+) -> None:
+    integrity = SQLiteIntegrityService(clock=lambda: NOW)
+    invalid = replace(integrity.audit(archivable_legacy_source), **{field: value})
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("inconsistent source identity must reject before copy")
+
+    monkeypatch.setattr(SQLiteIntegrityService, "audit", lambda self, path: invalid)
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="original-schema archive audit"):
+        SQLiteBackupService(integrity, clock=lambda: NOW).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert not (tmp_path / "archive.sqlite3").exists()
+
+
+@pytest.mark.parametrize("failed_phase", (2, 3))
+def test_original_schema_archive_rechecks_copy_and_post_source_integrity(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    failed_phase: int,
+) -> None:
+    original_audit = SQLiteIntegrityService.audit
+    original_copy = engineering._copy_to_temporary
+    calls = []
+    copied_paths = []
+    source_bytes = archivable_legacy_source.read_bytes()
+
+    def tracking_copy(**kwargs: object) -> Path:
+        copied = original_copy(**kwargs)
+        copied_paths.append(copied)
+        return copied
+
+    def audit_with_failure(self: SQLiteIntegrityService, path: Path) -> object:
+        report = original_audit(self, path)
+        calls.append(path)
+        return (
+            replace(report, schema_definition_valid=False) if len(calls) == failed_phase else report
+        )
+
+    monkeypatch.setattr(SQLiteIntegrityService, "audit", audit_with_failure)
+    monkeypatch.setattr(engineering, "_copy_to_temporary", tracking_copy)
+    with pytest.raises(DatabaseIntegrityError, match="original-schema archive audit"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert len(copied_paths) == 1
+    assert calls == [
+        archivable_legacy_source, copied_paths[0], archivable_legacy_source,
+    ][:failed_phase]
+    assert not (tmp_path / "archive.sqlite3").exists()
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
+    assert archivable_legacy_source.read_bytes() == source_bytes
+
+
+@pytest.mark.parametrize("kind", ("same", "existing", "hardlink", "source_symlink", "dest_symlink"))
+def test_original_schema_archive_rejects_unsafe_paths_without_copy(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str,
+) -> None:
+    source = archivable_legacy_source
+    destination = tmp_path / "archive.sqlite3"
+    if kind == "same":
+        destination = source
+    elif kind == "existing":
+        destination.write_bytes(b"keep-existing")
+    elif kind == "hardlink":
+        destination.hardlink_to(source)
+    elif kind == "source_symlink":
+        source = tmp_path / "source-link.sqlite3"
+        source.symlink_to(archivable_legacy_source)
+    else:
+        destination.symlink_to(source)
+    before = archivable_legacy_source.read_bytes()
+    original_destination = destination.read_bytes() if destination.exists() else None
+
+    def forbidden_copy(**kwargs: object) -> Path:
+        raise AssertionError("unsafe paths must reject before copy")
+
+    monkeypatch.setattr(engineering, "_copy_to_temporary", forbidden_copy)
+    with pytest.raises(DatabaseIntegrityError, match="different|overwrite|symbolic link"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(source_path=source, destination_path=destination)
+    assert archivable_legacy_source.read_bytes() == before
+    if original_destination is not None:
+        assert destination.read_bytes() == original_destination
+    else:
+        assert not destination.exists()
+
+
+def test_original_schema_archive_rejects_module_source_change_before_publication(
+    archivable_legacy_source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file_hash = engineering._file_sha256
+    count = 0
+
+    def changing_hash(path: Path) -> str:
+        nonlocal count
+        if path == Path(engineering.__file__):
+            count += 1
+            return ("a" if count == 1 else "b") * 64
+        return file_hash(path)
+
+    monkeypatch.setattr(engineering, "_file_sha256", changing_hash)
+    with pytest.raises(DatabaseIntegrityError, match="source or snapshot changed"):
+        SQLiteBackupService(
+            SQLiteIntegrityService(clock=lambda: NOW), clock=lambda: NOW,
+        ).create_legacy_archive(
+            source_path=archivable_legacy_source, destination_path=tmp_path / "archive.sqlite3",
+        )
+    assert count == 2
+    assert not (tmp_path / "archive.sqlite3").exists()
+    assert list(tmp_path.glob(".archive.sqlite3.*.tmp")) == []
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path) -> None:

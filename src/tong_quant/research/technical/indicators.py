@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Context, Decimal, localcontext
 from math import isfinite
 from typing import Protocol
 
@@ -126,14 +126,16 @@ def sma(closes: Sequence[float], period: int) -> tuple[float | None, ...]:
 
 
 def atr(bars: Sequence[Bar], period: int) -> float | None:
-    """Arithmetic true-range mean, explicitly not Wilder smoothing."""
+    """Arithmetic true-range mean with fixed Decimal subtraction, not Wilder smoothing."""
     require_period("ATR period", period)
     if len(bars) <= period:
         return None
-    ranges = [max(float(current.high - current.low),
-                  abs(float(current.high - previous.close)),
-                  abs(float(current.low - previous.close)))
-              for previous, current in zip(bars[-period - 1:-1], bars[-period:], strict=True)]
+    # Caller precision, rounding, exponent limits and traps must not change the observation.
+    with localcontext(Context(prec=34)):
+        ranges = [max(float(current.high - current.low),
+                      abs(float(current.high - previous.close)),
+                      abs(float(current.low - previous.close)))
+                  for previous, current in zip(bars[-period - 1:-1], bars[-period:], strict=True)]
     return sum(ranges) / period
 
 

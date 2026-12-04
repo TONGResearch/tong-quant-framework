@@ -1,5 +1,74 @@
 # Technical Implementation Audit: October 20, 2026
 
+## December 3 Shared ATR Context Repair
+
+A fixed synthetic fractional OHLC series produced technical_atr
+3.9753086430000004 in the usual Decimal context and 3.97531 at precision 6,
+while technical_input_hash and calculation version stayed identical. This is a
+reproducibility defect, not a provider discrepancy or an investment outcome.
+The December 2 Korean observer already isolated its diagnostics, but that local
+wrapper did not repair the shared ATR API, Trend or ordinary display recomputation.
+
+Shared ATR now performs the three Decimal price differences inside a fresh
+Context(prec=34), including its fixed rounding/exponent/trap policy. Conversion to
+float, max/absolute value, float summation and arithmetic division remain the
+existing method, explicitly not Wilder smoothing. The fixed subtraction policy
+is reproducible, not an exact-arbitrary-precision arithmetic guarantee or a new
+ATR/sizing/trading rule. Caller context settings and flags are left unchanged.
+
+Prospective calculation version is technical-calculations-v4-fixed-atr-context;
+Technical research is technical-v0.5.6-fixed-atr-context, Trend research is
+trend-v0.5.5-fixed-atr-context, and price-only Trend observations are
+trend-price-observations-v2-fixed-atr-context. New hashes/receipts intentionally
+change with these versions even where numbers do not. Stored reports, source
+rows and old receipts are not migrated or rewritten. Current bound rendering
+rejects old-version diagnostics; explicitly rebuild from retained original inputs
+for the new version and preserve the historical artifact separately. An unbound
+historical display is not upgraded by rendering it.
+
+Eight new synthetic cases use an exact Fraction subtraction reference and vary
+precision, rounding, exponent limits and traps; they check direct ATR, complete
+diagnostic equality/caller flags, active startup reference stability, Trend
+observation/receipt equality, cross-context source-bound rendering and rejection
+of an old calculation-version label without mutating the supplied document.
+Existing gap/warm-up tests remain. Three frozen integer Trend assessment hashes
+are retained under an explicit historical version; the current default output
+must match that complete payload with only the model/derived-evidence version
+fields changed. This preserves the numerical regression without pretending new
+default version labels yield old serialized bytes.
+
+The first full run was interrupted on owner redirection: six frozen default-hash
+failures, 4629 passed and six skips (599.43 seconds). It is not a passing run.
+Before changing expectations, the same synthetic fixture was run through both
+the unchanged main implementation and candidate API plus actual offline CLI for
+US/HK/MY. Type-sensitive complete-document comparison found exactly nine changed
+fields per market: previous/current technical calculation version, input hash,
+diagnostic content hash and binding hash, plus the outer digest hash. Numeric
+observations, original source identities, shape, cutoffs and authority flags were
+identical. API and actual CLI serialization agreed, including its trailing newline.
+
+The six pre-existing canonical/CLI hashes are retained. A test-only override of
+the old calculation-version label proves this fixed numeric fixture still yields
+those exact historical bytes; it does not run an old algorithm or authorize old
+reports under current binding. Six new default hashes are separately pinned.
+Complete output equality permits only those nine explicit version/derived-hash
+fields to differ, and the real current CLI must equal current API JSON plus newline.
+Opt-in byte preservation is within a calculation version, not a prohibition on
+versioned numeric repairs; stored reports and old evidence remain unchanged.
+
+Related Technical/Trend/display/research/Korean-observer/period scope passes 569
+tests, no skips/failures/errors (45.379 seconds). The isolated full code/test tree
+passes 5425 with six skips, no failures/errors (583.764 seconds), recorded in
+/private/tmp/tong-atr-full-second-20261203.xml. Ruff, mypy (329 files) and 192
+governance checks pass. Independent read-only review found no actionable scoped
+issue and independently checked all retained hashes, API/CLI byte equality and
+the nine-field deltas. The old-label rejection case is narrower than a complete
+historical source-bound artifact reconstruction. Final handoff prose follows
+collection, not exact final publication-candidate verification. This repair does
+not test real prices, source freshness,
+exchange calendar/corporate actions, all numeric consumers, strategy performance,
+Paper/live readiness or the still-open encrypted recovery/launch acceptance.
+
 ## Scope And Authority
 
 This review inspects the actual PyCharm working tree, preserving pre-existing

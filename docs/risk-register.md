@@ -1,5 +1,41 @@
 # Engineering Risk Register
 
+Snapshot/complete-recovery confusion (December 4): the new historical snapshot
+API verifies observed same-schema content, not source truth, writer exclusion,
+full runtime identity, encrypted capacity or recoverability of the full project.
+Legacy audits remain failed and receipt_persisted/recovery_run_complete remain
+false. There is no receipt writer/verifier or CLI yet. Ordinary copy exceptions
+clean temporary files; hard crashes/interpreter termination can leave unverified
+temporaries. Never count those files or an in-memory manifest as completed U5.
+
+Populated restore-fixture overclaim (December 3): complete field comparisons for
+proposal/lineage/provider-run rows narrow the earlier empty-fixture gap across
+0010 to 0011. They are storage-only synthetic evidence, not an admitted research/
+validation chain or a runtime cross-schema equality guard. Other tables/heads,
+real-file authentication, original-schema retention, encrypted capacity and
+reviewed recovery remain open; migration reports keep same-schema equality false.
+
+ATR context/hash mismatch (December 3): shared Decimal differences could vary
+with ambient precision/traps while the technical input identity stayed fixed.
+The prospective fixed-34-digit subtraction repair separates new Technical/Trend
+versions and keeps old stored observations unchanged. Old bound diagnostics need
+explicit reconstruction, not relabeling; hashes do not prove source truth or
+arbitrary-precision numeric accuracy. Real-data/strategy/launch gates remain open.
+
+Cross-horizon/hedging conflation (December 2): longer-term business support cannot
+guarantee a short trade recovers or authorize changing its horizon after failure.
+Macro optimism and multiple asset names do not prove negative tail correlation,
+short-term safety or positive long-term return. Require separate strategy,
+background and portfolio evidence; joint evaluators and hedge qualification are
+not implemented by the newly recorded investment principles.
+
+Korean pullback research (December 2): translated successful examples are not
+strategy evidence. KRW turnover is not share volume or an FX-converted universal
+threshold. Full-day ranks/flow/close cannot be available to a pre-close decision;
+missing predicates, historical universe, calendar and flow stay unassessed.
+The opt-in observer emits WATCH only, with no source/strategy admission, runtime
+enablement or long-term-position exit authority. See the short-term rule ledger.
+
 Presentation/native/economic-sign conflation (November 23): selected old-source
 PPE parentheses straddle a fact cell and its adjacent XML cell, outside the
 native fact. Absent sign attributes do not establish the sign of numeric text,

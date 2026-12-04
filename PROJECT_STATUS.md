@@ -17,6 +17,120 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Original-Schema Snapshot API: December 4
+
+A separate SQLiteBackupService.create_legacy_archive retains exactly historical
+0.8.2/0010 schema/content without initialization or migration. It uses existing
+SQLite backup/non-overwrite primitives, rejects every required historical audit
+guard, compares source/copy/post-source audit/count/content observations and
+returns a versioned storage-only manifest. Legacy audit status remains failed;
+receipt_persisted/recovery_run_complete and source/PIT/execution approval remain
+false. The implementation fingerprint covers only the engineering module file,
+not full runtime attestation. Existing 31 function/method AST bodies are unchanged.
+
+Fifty-one new synthetic cases cover populated origins/lineage, admission, NUL,
+same-count drift, copy/post audits, unsafe paths/races, ordinary copy exceptions,
+module-file changes and clocks. Related database/artifact/deployment scope passes
+122 tests (final strengthened rerun: 8.56 seconds). The isolated full runtime
+implementation/pre-strengthening test tree passes 5480 with six skips, no failures
+or errors (794.70 seconds). Two audit-path assertions were strengthened after full
+collection and checked by the focused rerun. Ruff, mypy (329 files), governance
+(192 checks) and independent code/wording review pass; the scoped P2 test gap is
+closed. Final handoff prose follows collection, not exact final publication-tree
+verification. See the runbook for hashes and narrower evidence boundaries.
+This implements snapshot software, not receipt persistence/reverification, a CLI,
+exclusive-writer/crash protocol, real encrypted recovery, source authentication,
+complete launch delivery or acceptance. No real source/backup, runtime defaults,
+schema, notification, broker, commit or push change; earlier dirty work persists.
+
+### Populated Legacy Lineage Restore Regression: December 3
+
+Four new synthetic cases extend the existing 0.8.2/0010 restore checks. Three
+origin variants preserve every stored column in one proposal, two distinct
+lineage references and one provider-run row through isolated migration to 0011.
+The fourth case rejects one orphan proposal reference before copying, with no
+destination database and unchanged source bytes/audit identity. This is storage-
+fixture preservation, not a semantically admitted research/validation chain,
+generic cross-schema content-verification gate or original-schema archive API.
+The migrated report correctly retains same_schema_content_verified=false.
+Focused database/artifact checks pass 49 tests (5.14 seconds); the isolated full
+code/test tree passes 5429 with six skips, no failures/errors (729.25 seconds).
+Ruff, mypy (329 files), 192 governance checks and independent scoped code/wording
+review pass. Final handoff prose follows collection; this is not exact final
+publication-candidate verification. See the deployment runbook. No runtime/schema/
+readiness/default/private-data/commit/push change; WP-LAUNCH-001 remains ready.
+
+### Shared ATR Reproducibility: December 3
+
+WP-LAUNCH-001 reproduced equal technical input hashes with different ATR outputs
+under caller precision changes. Shared ATR subtraction now uses an isolated
+34-digit Decimal context before the unchanged float arithmetic true-range mean.
+Eight new synthetic cases cover independent Fraction references, precision,
+rounding, exponent limits/traps, caller flags, active startup references, Trend
+receipts and cross-context bound rendering. Technical calculation/research and
+Trend observation/research versions advance; old stored records are not rewritten
+and old bound diagnostics fail current recomputation until explicitly rebuilt.
+Related scope passes 569 tests (45.379 seconds). The isolated code/test tree passes
+5425 with six skips, no failures/errors (583.764 seconds); Ruff, mypy (329 files)
+and 192 governance checks pass. Independent read-only review found no actionable
+scoped issue. The first full run was interrupted and had six frozen-hash failures;
+it is not a passing record. Complete old/current synthetic API and actual CLI
+comparison across US/HK/MY identifies only nine version/derived-hash changes per
+document. All six old hashes remain checked under fixture-only old labels, while
+six new default hashes and complete-document delta/CLI equality are also pinned.
+Old labels do not dispatch historical algorithms. Final handoff prose follows
+collection; this is not exact final publication-candidate verification.
+This is numeric reproducibility, not source/PIT/strategy approval, complete launch
+delivery or encrypted recovery. No schema, default permission, private-data,
+notification, broker, commit or push change; earlier dirty work remains intact.
+
+### Korean Short-Term Pullback Foundation: December 2
+
+The owner's follow-up cross-horizon and growth-plus-hedging principles are recorded
+in docs/investment-principles-v1.zh-CN.md and architecture/agent guidance. These
+are requirements, not implemented joint qualification, strategy-plugin loading,
+portfolio optimization, short-term protection or guaranteed returns.
+The owner clarified that longer-horizon support is a preference/ranking axis,
+not a universal short-strategy veto. Preserve dual-supported versus pure short
+candidates and unsupported versus unknown background; runtime gates are unchanged.
+
+WP-RESEARCH-005 begins the owner-requested short-term method, preserving source
+rules and unresolved predicates in docs/korean-pullback-short-term-v0.zh-CN.md.
+A separate disabled four-market profile leaves liquidity thresholds uncalibrated.
+The opt-in pure observer reuses checked daily bars, technical diagnostics and the
+universal RESEARCH/WATCH Signal, with no entry/exit/rank/flow/horizon admission.
+MA5/MA120, explicit notional comparison and labeled candle/volume hypotheses are
+descriptive only. Tail-session replay, calibration, exact rules, market/source
+evidence, OOS, formal report and scheduled integration remain open. This slice
+does not complete launch/archive delivery or alter readiness/defaults; no private
+data, broker, existing monitoring policy, commit or push is involved.
+The 39 new cases and related scope pass 118 tests. The isolated runtime/test tree
+passes 5417 with six skips (602.91 seconds); Ruff and mypy (329 files) pass.
+Independent review closed a Decimal-context defect with fractional-price coverage.
+The later principle/governance addendum passes 46 related cases, 192 governance
+checks and scoped read-only review. This is not exact publication-candidate
+verification or runtime enforcement of the new principles; package remains ready.
+
+### Original-Schema Archive Design: December 2
+
+The deployment runbook now defines a proposed separate 0.8.2/0010 archival
+boundary: retain historical schema/content without initialization, preserve the
+legacy audit status, reject failed integrity gates before copying, bind private
+receipts and keep subsequent migration on another new copy. Existing current-
+schema backup admission is not relaxed. A concrete synthetic acceptance matrix
+covers populated lineage/origin, failed gates, drift, destination races,
+interruption and incomplete receipt persistence. No archive API/CLI or proposed
+acceptance test is implemented by this design. Code tests cannot qualify it.
+The next bounded software step is synthetic implementation/review, with no
+private operation until mounted encryption, inventory and capacity are verified.
+Independent read-only design review found no actionable issue. The unchanged
+code's related recovery/deployment checks passed 67 cases (4.856 seconds); its
+isolated full suite passed 5378 with six skips and no failures/errors (584.507
+seconds). Ruff, mypy (328 files), 189 governance and whitespace checks pass.
+These regressions do not test the proposed method; final handoff text follows
+collection and is not an exact publication-candidate record.
+No actual source/backup access, milestone/readiness/default change or push.
+
 ### Legacy Restore Foreign-Key Regression: December 2
 
 Four new synthetic cases call the public restore entry point with one orphan

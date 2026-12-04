@@ -6,6 +6,16 @@ a daily price/technical comparison foundation, not the completed recurring loop.
 
 ## Contract And Entry
 
+December 3 shared ATR subtraction now uses an isolated fixed Decimal context.
+Prospective technical calculation identities and derived binding/digest hashes
+advance; old stored reports are not rewritten. Period/native opt-in byte
+preservation is within the same calculation version, not across method upgrades.
+The unchanged numeric US/HK/MY fixture preserves six old canonical/CLI byte pins
+under test-only old labels and separately pins six new defaults. Full-document
+comparison permits only nine version/derived-hash changes; current CLI bytes
+match API JSON plus newline. See the technical implementation audit for scope;
+this is not old-algorithm dispatch, source approval or method validation.
+
 November 24 release-review repair: either explicit cutoff whose UTC conversion
 falls outside Python's datetime range is rejected as a sanitized ValueError
 before source reads. The CLI returns its existing generic error and exit 2

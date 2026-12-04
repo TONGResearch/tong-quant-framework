@@ -24,12 +24,17 @@ from tong_quant.data.providers.yahoo_snapshot import (
     YahooSnapshotCapture,
 )
 from tong_quant.data.storage.sqlite import SQLiteStore
+from tong_quant.research.technical import diagnostics as technical
 from tong_quant.research.technical.indicators import TechnicalParameters
 from tong_quant.research.technical.long_horizon import (
     LongHorizonParameters,
     long_horizon_diagnostics,
 )
-from tong_quant.version import EQUITY_CHANGE_DIGEST_VERSION, EQUITY_PERIOD_CHANGE_DIGEST_VERSION
+from tong_quant.version import (
+    EQUITY_CHANGE_DIGEST_VERSION,
+    EQUITY_PERIOD_CHANGE_DIGEST_VERSION,
+    TECHNICAL_CALCULATIONS_VERSION,
+)
 
 AT = datetime(2026, 10, 27, 10, tzinfo=UTC)
 LATER = AT + timedelta(seconds=1)
@@ -51,6 +56,14 @@ _V1_HASHES = {
                  "ca71fbefb4f9ab918e912de571cb97cd82e22ac6830aaf9e5847510d0678871f"),
     "malaysia": ("ad5f80e1d6b33ccc5cb3e114371666b3265c2059e76fdb8fc2750df547c50b65",
                  "69edccd7de2fe2575e2f075230afc747b21cef162d215eeede55bbecb3a730b2"),
+}
+_FIXED_ATR_HASHES = {
+    "us": ("841d41b4df370e45a39ff06bdaefc341a873641da1418578dec1066cd9a72079",
+           "513d440e208c6eccd5e8a3d15555911e227eab27b424e296f2f209fda847b540"),
+    "hong_kong": ("5444f73ffc65e4bff7caf4f5e6eaf661138957d61c639258c01d590cc4b9bf58",
+                 "be2d3506fdfd37fc2fbc279504fd1ad5601bf8ec60c1e9411bc311c38badb475"),
+    "malaysia": ("55561ddd81c097801127f639a6d2d15f7825c979e924f702ea38b610e6b906c4",
+                 "cd1999e5cdeee727ee1c9e7bd36d1a2558f176e43bf6701cf0ff5adf36520c49"),
 }
 
 
@@ -98,12 +111,38 @@ def _rows(result):
     return {row["frequency"]: row for row in result["period_context"]["comparisons"]}
 
 
+def _assert_fixed_fixture_version_delta(foundation, scope, current, monkeypatch):
+    # Old labels are test-only for this unchanged numeric fixture, not legacy dispatch.
+    old_version = "technical-calculations-v3-latest-active"
+    with monkeypatch.context() as patch:
+        patch.setattr(technical, "TECHNICAL_CALCULATIONS_VERSION", old_version)
+        historical = _read(foundation, scope)
+    serialized = financial_input_json(historical)
+    assert sha256(serialized.encode()).hexdigest() == _V1_HASHES[scope[0].value][0]
+    assert sha256((serialized + "\n").encode()).hexdigest() == _V1_HASHES[scope[0].value][1]
+    expected = deepcopy(historical)
+    for side in ("previous", "current"):
+        old, new = expected[side]["technical_binding"], current[side]["technical_binding"]
+        assert old["technical_calculations_version"] == old_version
+        assert new["technical_calculations_version"] == TECHNICAL_CALCULATIONS_VERSION
+        for field in ("technical_calculations_version", "technical_input_hash",
+                      "diagnostics_content_hash", "binding_hash"):
+            assert old[field] != new[field]
+            old[field] = new[field]
+    assert expected["digest_hash"] != current["digest_hash"]
+    expected["digest_hash"] = current["digest_hash"]
+    assert expected == current
+
+
 @pytest.mark.parametrize("scope", SCOPES)
-def test_opt_in_is_deterministic_bound_compact_and_does_not_mutate_default(foundation, scope):
+def test_opt_in_is_deterministic_bound_compact_and_does_not_mutate_default(
+    foundation, scope, monkeypatch,
+):
     _ingest(foundation, scope)
     baseline = _read(foundation, scope)
-    assert sha256(financial_input_json(baseline).encode()).hexdigest() == _V1_HASHES[
+    assert sha256(financial_input_json(baseline).encode()).hexdigest() == _FIXED_ATR_HASHES[
         scope[0].value][0]
+    _assert_fixed_fixture_version_delta(foundation, scope, baseline, monkeypatch)
     before = _helpers()["_footprint"](foundation)
     result = _read(foundation, scope, include_period_context=True)
     assert result == _read(foundation, scope, include_period_context=True)
@@ -316,7 +355,9 @@ def test_period_read_preserves_existing_nonempty_committed_wal(foundation):
 
 
 @pytest.mark.parametrize("scope", SCOPES)
-def test_period_cli_stays_offline_opt_in_repeatable_and_unqualified(foundation, scope):
+def test_period_cli_stays_offline_opt_in_repeatable_and_unqualified(
+    foundation, scope, monkeypatch,
+):
     _ingest(foundation, scope)
     args = [sys.executable, "scripts/inspect_equity_changes.py", "--database",
         str(foundation[0].path), "--artifact-root", str(foundation[1].root),
@@ -330,7 +371,10 @@ def test_period_cli_stays_offline_opt_in_repeatable_and_unqualified(foundation, 
     assert plain.returncode == first.returncode == second.returncode == 2
     assert not plain.stderr + first.stderr + second.stderr
     assert "period_context" not in json.loads(plain.stdout)
-    assert sha256(plain.stdout.encode()).hexdigest() == _V1_HASHES[scope[0].value][1]
+    assert sha256(plain.stdout.encode()).hexdigest() == _FIXED_ATR_HASHES[scope[0].value][1]
+    current = _read(foundation, scope)
+    assert plain.stdout == financial_input_json(current) + "\n"
+    _assert_fixed_fixture_version_delta(foundation, scope, current, monkeypatch)
     assert first.stdout == second.stdout
     assert json.loads(first.stdout)["model_version"] == EQUITY_PERIOD_CHANGE_DIGEST_VERSION
     assert _helpers()["_footprint"](foundation) == before

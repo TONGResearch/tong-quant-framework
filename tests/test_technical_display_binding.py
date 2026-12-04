@@ -3,7 +3,7 @@
 from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, Inexact, localcontext
 from hashlib import sha256
 from zoneinfo import ZoneInfo
 
@@ -74,6 +74,34 @@ def test_bound_note_recomputes_is_deterministic_and_preserves_legacy_document():
     assert "日线技术展示绑定" in note and EQUITY_BOUND_NOTE_VERSION in note
     assert "不证明数据真实" in note and "不授权评分" in note
     assert document["technical_binding"]["model_version"] == TECHNICAL_DISPLAY_BINDING_VERSION
+
+
+def test_fractional_bound_display_survives_changed_decimal_context_without_rebinding():
+    snapshot = _snapshot()
+    bars = tuple(replace(bar, open=Decimal("100.123456789"),
+                        high=Decimal("102.987654321"), low=Decimal("99.012345678"),
+                        close=Decimal("101.234567890")) for bar in snapshot.bars)
+    snapshot = replace(snapshot, bars=bars)
+    document = _bound(snapshot)
+    before = financial_input_json(document)
+    expected = _render(document, snapshot)
+    with localcontext() as context:
+        context.prec = 6
+        context.traps[Inexact] = True
+        assert _render(document, snapshot) == expected
+        assert _bound(snapshot) == document
+    assert financial_input_json(document) == before
+
+
+def test_legacy_calculation_version_is_not_silently_upgraded_by_current_binding():
+    snapshot = _snapshot()
+    document = _bound(snapshot)
+    document["diagnostics"]["technical_calculations_version"] = (
+        "technical-calculations-v3-latest-active")
+    before = financial_input_json(document)
+    with pytest.raises(ValueError, match="recomputation mismatch"):
+        _render(document, snapshot)
+    assert financial_input_json(document) == before
 
 
 @pytest.mark.parametrize("kind", ["symbol", "market", "cutoff", "prices", "source", "rows"])

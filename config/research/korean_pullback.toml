@@ -1,0 +1,17 @@
+model_version = "korean-pullback-observations-v0.1"
+enabled = false
+
+# Omitted min_turnover / max_turnover_rank mean UNCALIBRATED, never zero or pass.
+# min_turnover must be a positive decimal string in the instrument's currency.
+# The historical Korean KRW 50,000,000,000 reference is NOT a global default.
+[markets.us]
+currency = "USD"
+
+[markets.china_a]
+currency = "CNY"
+
+[markets.hong_kong]
+currency = "HKD"
+
+[markets.malaysia]
+currency = "MYR"
