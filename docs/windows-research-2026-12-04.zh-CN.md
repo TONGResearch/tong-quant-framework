@@ -50,6 +50,11 @@ OBSERVATION_ONLY，供应文件不等于验证过的市场事实。真实机构/
 
 ## 更新与检查
 
+12月5日核对：ede9ff5 的原 Windows 专项通过，但 Ubuntu 全量检查有8项失败。
+其中两项是错误时间戳测试构造受本机时区影响；另外六项是日周月摘要指纹差异，
+原因未确认，不能据 Mac 通过就改写预期值。后续 Windows 专项扩大到以下三个测试
+模块；新的远端结果未观察前仍属待验证。运行通过不等于整个系统或策略已验收。
+
 先确认本地没有需要保留的未提交修改，再使用非强制拉取；冲突时停下来处理，不能
 用 reset/强推覆盖另一台设备的工作。
 
@@ -58,7 +63,7 @@ git fetch origin
 git switch codex/wp-launch-001-hardening
 git pull --ff-only origin codex/wp-launch-001-hardening
 .\.venv\Scripts\python.exe -m pip install -e ".[dev,windows]"
-.\.venv\Scripts\python.exe -m pytest tests/test_market_activity.py tests/test_market_activity_cli.py tests/test_korean_pullback.py tests/test_academic_verification.py
+.\.venv\Scripts\python.exe -m pytest tests/test_market_activity.py tests/test_market_activity_cli.py tests/test_korean_pullback.py tests/test_academic_verification.py tests/test_equity_period_changes.py tests/test_global_document_reviews.py tests/test_global_ratio_reviews.py
 ```
 
 GitHub 新增 windows-2025/Python3.12 的限定研究检查，强制使用 tzdata 而非系统时区。

@@ -17,6 +17,26 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### CI Failure Investigation: December 5
+
+The published ede9ff5 Windows research subset succeeded, while GitHub's Ubuntu
+full suite finished with eight failures, 5628 passes and six skips. Two rejection
+tests passed naive datetime objects through a serializer that supplies the host
+timezone before the JSON reader receives them. The fixture repair instead sends
+offset-free ISO strings, adding capture, recording and manual-review clock cases.
+Runtime readers and the output serializer are unchanged.
+
+Six US/HK/MY canonical/CLI period-receipt golden checks remain unresolved on that
+Linux host. Keep the expected hashes and exact checks unchanged, and include
+full synthetic receipt/runtime/dependency diagnostics only when a check fails.
+The same six checks pass on this Mac with both its existing pandas/numpy and
+separately installed 3.1.2/2.5.5 wheels; that does not reproduce Linux or establish
+the cause. No tolerance, skip, new golden hash or algorithm/version change is
+introduced. Windows CI now includes these period and reviewed-clock tests, but
+its expanded result and Linux resolution require actual remote evidence.
+This is a WP-RESEARCH-005 test/diagnostic increment, not platform or launch
+acceptance; all source/PIT/strategy/execution gates remain unchanged.
+
 ### GitHub And Windows Research Delivery: December 4
 
 The owner explicitly prioritizes continued reviewed GitHub increments usable on

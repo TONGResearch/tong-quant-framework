@@ -2,6 +2,17 @@
 
 Status: `ready`
 
+## December 5 CI Diagnostic Increment
+
+Investigate ede9ff5's eight Ubuntu failures without altering golden receipts or
+runtime algorithms. Repair two malformed-clock fixtures to send truly naive wire
+strings instead of serializing datetime objects through the host timezone, and
+add capture/recording/review clock coverage. Preserve the six US/HK/MY hash
+failures with synthetic-only receipt/runtime/version diagnostics. Extend the
+Windows subset to period comparisons and both reviewed-clock modules. Local Mac
+results, even with the remote run's pandas/numpy versions, are not a Linux
+reproduction, remote green result or readiness promotion. Package remains ready.
+
 ## December 4 Portable Delivery Increment
 
 Tong requested continuing via regular reviewed GitHub uploads usable from Windows,

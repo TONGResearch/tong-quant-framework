@@ -1,5 +1,14 @@
 # Engineering Risk Register
 
+Cross-host receipt mismatch (December 5): ede9ff5's Linux full run failed six
+period golden-hash checks despite local Mac success, and two clock-rejection
+fixtures depended on the host timezone because they serialized naive datetimes.
+Use malformed ISO wire strings for rejection tests and keep golden mismatches
+failing with synthetic-only diagnostics. Newer pandas/numpy on this Mac did not
+reproduce the six failures; the cause is not established. Never silently update
+hashes, add tolerances/skips, or equate an earlier Windows subset with a green
+full portable system. Runtime receipts/versions and all acceptance gates stay.
+
 Code synchronization/platform overclaim (December 4): the repository is public.
 Only reviewed source/config/tests/docs may be pushed, never private data/exports,
 credentials, caches or databases. GitHub code is not an always-on API or full

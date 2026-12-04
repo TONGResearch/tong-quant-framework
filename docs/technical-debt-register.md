@@ -1,5 +1,14 @@
 # Technical Debt Register
 
+Portable CI investigation (December 5): ede9ff5's Windows subset succeeded but
+Ubuntu full CI failed eight tests. Malformed-clock fixture repair and additional
+naive capture/recording/review cases address two test-construction errors; six
+period canonical/CLI golden-hash discrepancies remain unexplained. Failure
+diagnostics now expose synthetic receipts and runtime/dependency versions without
+changing hashes, algorithms or authority. Need actual expanded Windows/Linux run
+evidence and exact structural/numeric comparison before any rebaseline or runtime
+repair. Local newer library wheels alone do not reproduce the Linux environment.
+
 Windows research delivery (December 4): explicit tzdata optional profile, portable
 read-only activity inspection, PowerShell instructions and scoped Windows CI are
 implemented. Remaining: actual Windows run results, platform-wide regression and

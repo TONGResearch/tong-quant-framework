@@ -1,6 +1,7 @@
 """Calendar-ended comparison is descriptive, never independent trading evidence."""
 
 import json
+import platform
 import runpy
 import sqlite3
 import subprocess
@@ -10,6 +11,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -67,6 +69,38 @@ _FIXED_ATR_HASHES = {
 }
 
 
+def _assert_frozen_json(serialized, expected):
+    actual = sha256(serialized.encode()).hexdigest()
+    if actual != expected:
+        # Only this module's synthetic fixtures reach the CI failure diagnostic.
+        detail = {"expected_sha256": expected, "actual_sha256": actual,
+                  "python": platform.python_version(), "system": platform.system(),
+                  "machine": platform.machine(),
+                  "dependencies": {name: version(name) for name in ("pandas", "numpy")},
+                  "synthetic_fixture": json.loads(serialized)}
+        pytest.fail("Frozen synthetic receipt mismatch: " + financial_input_json(detail))
+
+
+def test_frozen_json_mismatch_keeps_failure_and_reports_synthetic_values():
+    serialized = '{"synthetic":true,"value":1.25}\n'
+    with pytest.raises(pytest.fail.Exception) as caught:
+        _assert_frozen_json(serialized, "0" * 64)
+    detail = json.loads(str(caught.value).split(": ", 1)[1])
+    assert detail["actual_sha256"] == sha256(serialized.encode()).hexdigest()
+    assert detail["expected_sha256"] == "0" * 64
+    assert detail["synthetic_fixture"] == {"synthetic": True, "value": 1.25}
+    assert all(detail[name] for name in ("python", "system", "machine"))
+    assert set(detail["dependencies"]) == {"pandas", "numpy"}
+
+
+def test_frozen_json_match_preserves_exact_trailing_newline():
+    serialized = '{"synthetic":true}'
+    expected = sha256(serialized.encode()).hexdigest()
+    _assert_frozen_json(serialized, expected)
+    with pytest.raises(pytest.fail.Exception):
+        _assert_frozen_json(serialized + "\n", expected)
+
+
 @pytest.fixture
 def foundation(tmp_path):
     store = SQLiteStore(tmp_path / "periods.sqlite3")
@@ -118,8 +152,8 @@ def _assert_fixed_fixture_version_delta(foundation, scope, current, monkeypatch)
         patch.setattr(technical, "TECHNICAL_CALCULATIONS_VERSION", old_version)
         historical = _read(foundation, scope)
     serialized = financial_input_json(historical)
-    assert sha256(serialized.encode()).hexdigest() == _V1_HASHES[scope[0].value][0]
-    assert sha256((serialized + "\n").encode()).hexdigest() == _V1_HASHES[scope[0].value][1]
+    _assert_frozen_json(serialized, _V1_HASHES[scope[0].value][0])
+    _assert_frozen_json(serialized + "\n", _V1_HASHES[scope[0].value][1])
     expected = deepcopy(historical)
     for side in ("previous", "current"):
         old, new = expected[side]["technical_binding"], current[side]["technical_binding"]
@@ -140,8 +174,7 @@ def test_opt_in_is_deterministic_bound_compact_and_does_not_mutate_default(
 ):
     _ingest(foundation, scope)
     baseline = _read(foundation, scope)
-    assert sha256(financial_input_json(baseline).encode()).hexdigest() == _FIXED_ATR_HASHES[
-        scope[0].value][0]
+    _assert_frozen_json(financial_input_json(baseline), _FIXED_ATR_HASHES[scope[0].value][0])
     _assert_fixed_fixture_version_delta(foundation, scope, baseline, monkeypatch)
     before = _helpers()["_footprint"](foundation)
     result = _read(foundation, scope, include_period_context=True)
@@ -371,7 +404,7 @@ def test_period_cli_stays_offline_opt_in_repeatable_and_unqualified(
     assert plain.returncode == first.returncode == second.returncode == 2
     assert not plain.stderr + first.stderr + second.stderr
     assert "period_context" not in json.loads(plain.stdout)
-    assert sha256(plain.stdout.encode()).hexdigest() == _FIXED_ATR_HASHES[scope[0].value][1]
+    _assert_frozen_json(plain.stdout, _FIXED_ATR_HASHES[scope[0].value][1])
     current = _read(foundation, scope)
     assert plain.stdout == financial_input_json(current) + "\n"
     _assert_fixed_fixture_version_delta(foundation, scope, current, monkeypatch)

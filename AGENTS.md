@@ -1,5 +1,15 @@
 # Tong Quant Framework Agent Guidance
 
+December 5 CI investigation: ede9ff5's Windows subset passed, but the Ubuntu full
+run failed eight cases. Two malformed-clock fixtures accidentally normalized
+naive datetimes through the output serializer; keep invalid wire clocks as
+offset-free strings and test capture/recording/review clocks too. Six fixed
+period-receipt hashes still differ on the observed Linux host. Preserve all
+golden hashes, exact assertions, runtime algorithms and versions; added failure
+diagnostics expose only these synthetic fixtures plus runtime/library versions.
+Expanded Windows tests are pending their actual remote run. A passing Mac run,
+including newer library wheels, does not explain or close the Linux discrepancy.
+
 December 4 owner delivery clarification: reviewed GitHub increments usable from
 Windows are the current priority; deployment on this Mac is not a prerequisite
 for every completed software slice. Preserve uncompleted recovery/data/strategy

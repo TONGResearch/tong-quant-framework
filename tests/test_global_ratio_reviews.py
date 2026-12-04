@@ -390,7 +390,8 @@ def test_ratio_research_context_mismatch_rejects(foundation, context):
 
 
 @pytest.mark.parametrize("defect", ["checksum", "authority", "trust", "precision", "freshness",
-    "future", "naive", "recording", "observations", "model", "sector", "tie", "subject",
+    "future", "naive", "naive_capture", "naive_recording", "naive_review", "recording",
+    "observations", "model", "sector", "tie", "subject",
     "denominator", "scope", "future_review", "money", "missing_with_rows", "source_bound"])
 def test_rehashed_ratio_receipts_do_not_upgrade_authority_or_hide_invalid_data(foundation, defect):
     doc = _research_input(foundation).document()
@@ -408,7 +409,14 @@ def test_rehashed_ratio_receipts_do_not_upgrade_authority_or_hide_invalid_data(f
     elif defect == "future":
         doc["captures"][0]["available_at"] = RECORDED + timedelta(microseconds=1)
     elif defect == "naive":
-        doc["as_of"] = RECORDED.replace(tzinfo=None)
+        # Keep the malformed wire clock naive instead of applying the host timezone.
+        doc["as_of"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_capture":
+        doc["captures"][0]["available_at"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_recording":
+        doc["recorded_at"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_review":
+        doc["review"]["reviewed_at"] = RECORDED.replace(tzinfo=None).isoformat()
     elif defect == "recording":
         doc["recorded_at"] = (RECORDED - timedelta(microseconds=1)).isoformat()
     elif defect == "observations":
@@ -437,7 +445,7 @@ def test_rehashed_ratio_receipts_do_not_upgrade_authority_or_hide_invalid_data(f
     if defect != "checksum":
         doc.pop("input_hash")
         doc["input_hash"] = sha256(financial_input_json(doc).encode()).hexdigest()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="timezone-aware" if defect.startswith("naive") else None):
         ReviewedRatioResearchInput(financial_input_json(doc), sector)
 
 

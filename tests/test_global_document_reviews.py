@@ -364,7 +364,8 @@ def test_reviewed_research_input_copies_receipt_and_revalidates_exact_context(fo
 
 
 @pytest.mark.parametrize("defect", ["checksum", "authority", "trust", "precision", "future",
-    "naive", "recording", "observation", "model", "sector", "capture_tie", "source_subject"])
+    "naive", "naive_capture", "naive_recording", "naive_review", "recording", "observation",
+    "model", "sector", "capture_tie", "source_subject"])
 def test_reviewed_research_receipt_rejects_mutation_and_authority(foundation, defect):
     doc = _arithmetic_receipt(foundation)
     profile = "bank"
@@ -379,7 +380,14 @@ def test_reviewed_research_receipt_rejects_mutation_and_authority(foundation, de
     elif defect == "future":
         doc["captures"][0]["available_at"] = RECORDED + timedelta(microseconds=1)
     elif defect == "naive":
-        doc["as_of"] = RECORDED.replace(tzinfo=None)
+        # A datetime would be normalized by the output serializer before validation.
+        doc["as_of"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_capture":
+        doc["captures"][0]["available_at"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_recording":
+        doc["recorded_at"] = RECORDED.replace(tzinfo=None).isoformat()
+    elif defect == "naive_review":
+        doc["review"]["reviewed_at"] = RECORDED.replace(tzinfo=None).isoformat()
     elif defect == "recording":
         doc["recorded_at"] = (RECORDED - timedelta(microseconds=1)).isoformat()
     elif defect == "observation":
@@ -395,7 +403,7 @@ def test_reviewed_research_receipt_rejects_mutation_and_authority(foundation, de
     if defect != "checksum":
         doc.pop("input_hash")
         doc["input_hash"] = sha256(financial_input_json(doc).encode()).hexdigest()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="timezone-aware" if defect.startswith("naive") else None):
         ReviewedDocumentResearchInput(financial_input_json(doc), profile)
 
 
