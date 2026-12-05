@@ -26,9 +26,11 @@ jobs:
           cache: pip
 
       - name: Install Windows research and test dependencies
+        id: windows_install
         run: python -m pip install -e ".[dev,windows]"
 
       - name: Check offline research entry points
+        if: ${{ !cancelled() && steps.windows_install.outcome == 'success' }}
         env:
           PYTHONTZPATH: ""
         run: |
@@ -40,6 +42,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run scoped Windows research regressions
+        if: ${{ !cancelled() && steps.windows_install.outcome == 'success' }}
         env:
           PYTHONTZPATH: ""
         run: >-
@@ -47,9 +50,10 @@ jobs:
           tests/test_korean_pullback.py tests/test_academic_verification.py
           tests/test_equity_period_changes.py tests/test_global_document_reviews.py
           tests/test_global_ratio_reviews.py
+          tests/test_ci_workflow.py
 
       - name: Check opt-in numerical reference independently of legacy failures
-        if: ${{ always() && !cancelled() }}
+        if: ${{ !cancelled() && steps.windows_install.outcome == 'success' }}
         run: python -m pytest tests/test_macd_reference.py
 
   quality:
@@ -67,33 +71,42 @@ jobs:
           cache: pip
 
       - name: Install project
+        id: quality_install
         run: python -m pip install -e ".[dev]"
 
       - name: Run tests
         run: pytest
 
       - name: Check opt-in numerical reference independently of legacy failures
-        if: ${{ always() && !cancelled() }}
+        if: ${{ !cancelled() && steps.quality_install.outcome == 'success' }}
         run: python -m pytest tests/test_macd_reference.py
 
       - name: Run Ruff
+        if: ${{ !cancelled() && steps.quality_install.outcome == 'success' }}
         run: ruff check .
 
       - name: Run mypy
+        if: ${{ !cancelled() && steps.quality_install.outcome == 'success' }}
         run: mypy src scripts
 
       - name: Verify project governance
+        if: ${{ !cancelled() && steps.quality_install.outcome == 'success' }}
         run: python scripts/check_project_governance.py
 
       - name: Build research package
+        if: ${{ !cancelled() && steps.quality_install.outcome == 'success' }}
+        id: build_research_wheel
         run: python -m pip wheel --no-deps --wheel-dir "${RUNNER_TEMP}/tong-quant-wheel" .
 
       - name: Install research package in isolated target
+        if: ${{ !cancelled() && steps.build_research_wheel.outcome == 'success' }}
+        id: install_research_wheel
         run: >-
           python -m pip install --no-deps --target "${RUNNER_TEMP}/tong-quant-installed"
           "${RUNNER_TEMP}/tong-quant-wheel/"*.whl
 
       - name: Smoke test installed research package outside checkout
+        if: ${{ !cancelled() && steps.install_research_wheel.outcome == 'success' }}
         working-directory: ${{ runner.temp }}
         env:
           PYTHONPATH: ${{ runner.temp }}/tong-quant-installed

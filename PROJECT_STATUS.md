@@ -17,6 +17,23 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Independent CI Quality Stages: December 5
+
+Actual 088c22e run 47487152142 failed six period-receipt cases on each host:
+Linux 5687 passed/six skipped; Windows 411 passed. Each separate numerical
+reference step passed 49 tests. Linux Ruff, mypy, governance, wheel build and
+installed-package smoke were skipped after pytest failed, so no passing result
+may be inferred for them. See the [actual run](https://github.com/TONGResearch/tong-quant-framework/actions/runs/47487152142).
+
+CI now uses explicit successful-install and cancellation guards to run independent
+quality checks despite regression failures. Build/install/smoke retain ordered
+prerequisites, installation failures do not authorize downstream checks, and no
+continue-on-error converts a failed test into success. Text-contract regressions
+pin these guards without adding a runtime/dependency or changing any formula,
+golden, schema, strategy or execution setting. This is WP-RESEARCH-005 validation
+plumbing; actual new remote behavior, legacy numerical repair and independent
+publication review remain open, not complete-system or Windows acceptance.
+
 ### Opt-In Numerical Reference: December 5
 
 Published 5e1acfc CI run 47437092568 completed with six Linux failures (5638 passes,

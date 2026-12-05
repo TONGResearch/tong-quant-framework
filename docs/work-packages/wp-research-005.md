@@ -2,6 +2,17 @@
 
 Status: `ready`
 
+## December 5 CI Stage Isolation
+
+088c22e run 47487152142 passed each 49-case reference step but failed the same
+six period cases on both hosts; Linux later quality/build steps were skipped.
+Keep these failures and add successful-install/cancellation guards so independent
+checks remain observable. Wheel install/smoke require their actual prerequisite
+successes. Add scoped workflow text-contract tests to Linux and Windows coverage.
+No runtime method, default, expected hash, dependency, private data or permission
+changes. Actual new remote execution and independent publication review remain
+separate gates; local workflow text checks cannot simulate GitHub Actions.
+
 ## December 5 Opt-In Numerical Reference
 
 Tong reiterated that market watching must not replace quantitative development.

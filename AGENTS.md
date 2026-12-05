@@ -1,5 +1,14 @@
 # Tong Quant Framework Agent Guidance
 
+December 5 CI stage isolation: 088c22e run 47487152142 retained six failures on
+both hosts (Linux 5687 passes/six skips; Windows 411 passes), while each opt-in
+reference step passed 49 tests. Linux lint/type/governance/wheel checks were
+skipped, not passed. Explicit !cancelled()/successful prerequisite guards now
+let independent checks run after another check fails. Wheel installation and
+outside-checkout smoke depend on their actual build/install successes. Never
+use continue-on-error or call this a repair of the six semantic discrepancies.
+New guard behavior requires actual remote execution; defaults/goldens stay intact.
+
 December 5 portable MACD investigation: published 5e1acfc removed the two malformed
 clock fixture failures, but actual CI run 47437092568 failed the same six period
 goldens on both Ubuntu and expanded Windows. Twelve original JSON receipt hashes
