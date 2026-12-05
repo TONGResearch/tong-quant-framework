@@ -1,5 +1,13 @@
 # Engineering Risk Register
 
+MACD semantic portability (December 5): actual 5e1acfc Linux and Windows both fail
+six period goldens. Hash-reconstructed paired synthetic receipts with matching
+original input identities show roughly 1e-14 histogram signs changing cross and
+confluence labels. The separate Decimal34 reference is opt-in only; reproducible
+rounding is not exact mathematics, near-zero trading calibration or strategy
+qualification. Keep legacy failures visible; passing the new independent CI step
+cannot establish a green job, a repaired default evaluator or market-data truth.
+
 Cross-host receipt mismatch (December 5): ede9ff5's Linux full run failed six
 period golden-hash checks despite local Mac success, and two clock-rejection
 fixtures depended on the host timezone because they serialized naive datetimes.

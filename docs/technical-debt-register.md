@@ -1,5 +1,13 @@
 # Technical Debt Register
 
+MACD numerical policy (December 5): paired 5e1acfc Linux/Windows receipts now prove
+direction/cross/family differences on identical inputs. The opt-in Decimal34
+reference and read-only CLI permit deterministic method comparison, not default
+repair. Remaining: observed reference results on actual remote hosts, a separately
+reviewed near-zero/method choice, prospective default/receipt version migration,
+dependent golden/strategy review and full portable acceptance. Existing six
+default failures and all source/PIT/trading gates remain open.
+
 Portable CI investigation (December 5): ede9ff5's Windows subset succeeded but
 Ubuntu full CI failed eight tests. Malformed-clock fixture repair and additional
 naive capture/recording/review cases address two test-construction errors; six

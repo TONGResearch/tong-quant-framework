@@ -1,14 +1,17 @@
 # Tong Quant Framework Agent Guidance
 
-December 5 CI investigation: ede9ff5's Windows subset passed, but the Ubuntu full
-run failed eight cases. Two malformed-clock fixtures accidentally normalized
-naive datetimes through the output serializer; keep invalid wire clocks as
-offset-free strings and test capture/recording/review clocks too. Six fixed
-period-receipt hashes still differ on the observed Linux host. Preserve all
-golden hashes, exact assertions, runtime algorithms and versions; added failure
-diagnostics expose only these synthetic fixtures plus runtime/library versions.
-Expanded Windows tests are pending their actual remote run. A passing Mac run,
-including newer library wheels, does not explain or close the Linux discrepancy.
+December 5 portable MACD investigation: published 5e1acfc removed the two malformed
+clock fixture failures, but actual CI run 47437092568 failed the same six period
+goldens on both Ubuntu and expanded Windows. Twelve original JSON receipt hashes
+were reconstructed, including CLI newlines. Identical original/technical inputs
+produced opposite approximately 1e-14 MACD histogram signs and different crossover,
+momentum-family and confluence labels. CPU/compiler/dependency cause is not isolated.
+Preserve existing algorithms, versions and golden assertions. The separate opt-in
+macd-decimal34-reference-v1 API/inspection script fixes its own Decimal operation
+order/context and compares legacy output without replacing it. Fixed precision is
+not exact mathematics or a calibrated neutral band; hashes do not qualify a source
+or strategy. Independent reference CI steps do not erase legacy job failures.
+No research/default signal/readiness promotion follows from this numerical tool.
 
 December 4 owner delivery clarification: reviewed GitHub increments usable from
 Windows are the current priority; deployment on this Mac is not a prerequisite

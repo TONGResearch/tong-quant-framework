@@ -48,6 +48,10 @@ jobs:
           tests/test_equity_period_changes.py tests/test_global_document_reviews.py
           tests/test_global_ratio_reviews.py
 
+      - name: Check opt-in numerical reference independently of legacy failures
+        if: ${{ always() && !cancelled() }}
+        run: python -m pytest tests/test_macd_reference.py
+
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -67,6 +71,10 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+      - name: Check opt-in numerical reference independently of legacy failures
+        if: ${{ always() && !cancelled() }}
+        run: python -m pytest tests/test_macd_reference.py
 
       - name: Run Ruff
         run: ruff check .

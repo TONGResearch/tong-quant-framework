@@ -2,6 +2,20 @@
 
 Status: `ready`
 
+## December 5 Opt-In Numerical Reference
+
+Tong reiterated that market watching must not replace quantitative development.
+Actual 5e1acfc Linux/Windows CI both fail six period-receipt cases; paired original
+wire receipts establish MACD sign/cross/family differences, not only hash drift.
+Add a separate fixed-context Decimal reference and explicit offline comparison
+entry while preserving existing methods, versions and golden failures. Bind the
+reference method/input/string output separately from platform-sensitive legacy
+floats. Validate against an exact Fraction dyadic recurrence, context mutation,
+bounds, frozen reference fingerprint and subprocess entry tests. Independent CI
+steps expose reference results without hiding existing default failures.
+This comparison is not a numerical-policy migration, near-zero calibration,
+strategy/OOS admission, live source connection or completed Windows acceptance.
+
 ## December 5 CI Diagnostic Increment
 
 Investigate ede9ff5's eight Ubuntu failures without altering golden receipts or

@@ -1,5 +1,45 @@
 # Technical Implementation Audit: October 20, 2026
 
+## December 5 Separate MACD Reference
+
+Actual run 47437092568 for published 5e1acfc fails six period goldens on both
+Ubuntu and expanded Windows. Linux full suite: 6 failed, 5638 passed, 6 skipped;
+Windows scoped suite: 6 failed, 411 passed. The two malformed-clock cases are
+repaired. Twelve complete remote receipt hashes, including CLI trailing newline,
+were reconstructed. Matching original price/technical hashes coexist with local
+histogram +1.7860712908657206e-14 versus remote -6.994405055138486e-15, different
+MACD cross, BULLISH versus BEARISH momentum and aligned versus conflicted output.
+Library/compiler/CPU attribution has not been isolated. No private data is needed
+for these synthetic observations; no change of expected hashes is justified.
+
+The separate `macd-decimal34-reference-v1` method operates on bounded positive
+Decimal tuples (at most 20000, at most 72 coefficient digits, exponent -36..36,
+adjusted exponent at most 24). It seeds both price EMAs from the first close and
+DEA from the first DIF (zero). Each recurrence uses exactly
+`previous + (value - previous) * alpha`, with `alpha = 2 / (span + 1)` rounded
+within a fresh explicit 34-digit ROUND_HALF_EVEN context. Every context setting,
+including exponent bounds/traps/flags, is supplied rather than inherited. Warmup
+remains slow+signal. Histogram is DIF-DEA, not doubled; crossover uses strict sign
+comparisons. This is finite-precision arithmetic, not exact mathematics and not
+a calibrated near-zero neutral policy. Input validation precedes warmup.
+
+The audit returns reference decimal strings and its own version/input fingerprint,
+separately comparing the unchanged legacy float/Pandas result. The reference hash
+excludes legacy output so it can be checked across platforms; the full audit is
+intentionally allowed to differ in legacy values and disagreement flags. Original
+Decimal string representation remains part of the supplied-value identity. None
+of these hashes authenticates original source/session/PIT or method profitability.
+
+`scripts/inspect_macd_reference.py` requires `--demo` or `--input PATH`. Supplied
+JSON has `closes` as decimal strings and optional integer `fast`, `slow`, `signal`.
+Duplicate/unknown keys, numeric JSON closes, nonfinite/oversized input and symlinks
+are rejected with a generic message. No network, database, canonical persistence,
+ResearchReport/Signal, holding action or default algorithm/version is modified.
+The Fraction test uses dyadic EMA weights whose finite expansions fit within the
+context, independently checking recurrence values rather than comparing two calls
+to the same method. Context and frozen-fingerprint tests are software evidence,
+not actual remote host results until CI runs. Existing six default failures remain.
+
 ## December 3 Shared ATR Context Repair
 
 A fixed synthetic fractional OHLC series produced technical_atr

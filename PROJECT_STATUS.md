@@ -17,6 +17,27 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Opt-In Numerical Reference: December 5
+
+Published 5e1acfc CI run 47437092568 completed with six Linux failures (5638 passes,
+six skips) and six expanded Windows failures (411 passes). Both naive-clock fixture
+failures disappeared. Paired synthetic receipt reconstruction confirms that the
+remaining difference is semantic: approximately 1e-14 histogram signs change MACD
+cross, momentum family and technical confluence despite identical original input
+hashes. The compiler/CPU/dependency cause remains unisolated; this is not harmless
+serialization noise and is not resolved by installing newer wheels on this Mac.
+
+A separate macd-decimal34-reference-v1 API and read-only inspection entry provide
+bounded decimal input, first-close EMA recurrence, fully fixed 34-digit context,
+stable string-valued reference output and an isolated reference fingerprint. They
+also retain the platform-sensitive legacy result and disagreements. No tolerance,
+neutral band, old golden update or default evaluator/version change is introduced.
+The CLI has an explicit synthetic demo or supplied decimal-string file only; it
+does not fetch data, persist research, emit trading signals or access accounts.
+Separate Linux/Windows reference checks run even if existing full/scoped tests
+fail; a passing reference step cannot make the job or system green. This remains
+WP-RESEARCH-005 research tooling, not source/PIT/strategy or portable acceptance.
+
 ### CI Failure Investigation: December 5
 
 The published ede9ff5 Windows research subset succeeded, while GitHub's Ubuntu

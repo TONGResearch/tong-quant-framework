@@ -33,7 +33,7 @@ portfolio = "research_artifact_only"
 pit = "unsuitable"
 
 [quality]
-# December 5: expanded portable tests do not close the unresolved Linux receipt hashes.
+# December 5: opt-in decimal reference does not repair legacy cross-platform direction drift.
 required_commands = [
   ".venv/bin/pytest",
   ".venv/bin/ruff check .",
