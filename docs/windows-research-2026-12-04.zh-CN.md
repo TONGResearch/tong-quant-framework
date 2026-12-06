@@ -50,6 +50,44 @@ OBSERVATION_ONLY，供应文件不等于验证过的市场事实。真实机构/
 
 ## 更新与检查
 
+### 13F 机构持仓读取（12月6日）
+
+新增入口能读取显式提供的两份 SEC 13F 信息表 XML，并比较同一申报管理人、CUSIP
+和股类的持股数量。它不是当日机构资金流：股数变化也可能涉及拆股、转移、修订等，
+不能换算成买入金额或外资净买入。未披露不等于零；重复行、共享管理、过期数据会
+保留缺口，期权和债券本金不计作普通股。全部数据/策略/交易资格仍未放行。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/inspect_sec13f_holdings.py --demo
+.\.venv\Scripts\python.exe -m pytest tests/test_sec13f_activity.py tests/test_sec13f_activity_cli.py
+.\.venv\Scripts\python.exe scripts/inspect_sec13f_holdings.py --previous-table "$env:USERPROFILE\Documents\TongQuantPrivate\old.xml" --current-table "$env:USERPROFILE\Documents\TongQuantPrivate\current.xml" --declarations "$env:USERPROFILE\Documents\TongQuantPrivate\declarations.json"
+```
+
+声明文件结构如下，仅为合成语法示例，不是真实申报。真实使用时必须填写所选原文
+及实际时刻，不能把当前下载回填成历史已可用。元数据尚未与申报封面/SEC索引认证，
+也未核对最新修订；不支持 13F-HR/A，不能因此忽略已知修订来使用原始申报。
+
+```json
+{
+  "previous": {
+    "manager_cik": "0000000001", "accession": "0000000001-26-000001",
+    "report_period": "2026-06-30", "accepted_at": "2026-08-14T00:00:00+00:00",
+    "captured_at": "2026-08-15T00:00:00+00:00", "form": "13F-HR"
+  },
+  "current": {
+    "manager_cik": "0000000001", "accession": "0000000001-26-000002",
+    "report_period": "2026-09-30", "accepted_at": "2026-11-16T00:00:00+00:00",
+    "captured_at": "2026-11-17T00:00:00+00:00", "form": "13F-HR"
+  },
+  "cusip": "000000AA1", "title_of_class": "COM",
+  "as_of": "2026-11-17T00:00:00+00:00", "max_report_age_days": 120
+}
+```
+
+120天只是调用方演示参数，未经策略校准；过期按报告期而不是下载时间判断。
+该入口不写文件、不连接网络或券商，不自动附加到韩国短线策略。真实机构/外资
+逐日分类数据源、修订链和市场覆盖仍需接入核验，不能以本演示代替。
+
 ### 12月5日实际结果与检查隔离
 
 088c22e 对应的 [CI第58轮](https://github.com/TONGResearch/tong-quant-framework/actions/runs/47487152142)

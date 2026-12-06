@@ -1,5 +1,14 @@
 # Technical Debt Register
 
+SEC 13F supplied-table reading (December 6): bounded XML and explicit-file CLI
+now compare one declared manager/CUSIP/class across two original reports without
+summing ambiguous/shared rows or treating absence as zero. Remaining: permitted
+authenticated capture, primary cover/index binding, amendments/restatements and
+confidential omissions, CUSIP/corporate-action continuity, deduplicated manager
+coverage and actual provider-evidence persistence. Current institution/foreign
+net trades remain unavailable from 13F. Real classified feeds and jurisdiction-
+specific foreign definitions are still required; no size-flow proxy fills them.
+
 MACD numerical policy (December 5): paired 5e1acfc Linux/Windows receipts now prove
 direction/cross/family differences on identical inputs. The opt-in Decimal34
 reference and read-only CLI permit deterministic method comparison, not default

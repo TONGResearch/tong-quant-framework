@@ -24,6 +24,7 @@ forbidden_capabilities = [
 ]
 
 [readiness]
+# December 6: supplied 13F share changes do not establish current or foreign net trades.
 # Activity ranks/proxies do not qualify source, investor identity or a strategy.
 # Saved-receipt consistency checks do not accept recovery, source/PIT or launch.
 production = "not_ready"

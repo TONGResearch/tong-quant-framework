@@ -65,6 +65,9 @@ InvestmentScore, automatic top50 pass, order or long-position action is created.
 
 ## Remaining Work
 
+December 6 adds the following separate supplied-table path; it does not close
+the qualified source/capture/strategy items below or change existing v0.1 output.
+
 1. Qualify a dated full equity universe, native amount units/window semantics and
    actual account-permitted read-only capture; route retained evidence through
    existing provider contracts/SQLiteStore rather than an ad hoc normalized store.
@@ -84,3 +87,42 @@ InvestmentScore, automatic top50 pass, order or long-position action is created.
 
 Software fixtures use synthetic symbols/amounts only. No personal holdings or raw
 broker exports are added to the repository. No commit/push or live activation.
+
+## December 6: SEC 13F Reported Holdings
+
+`data.providers.sec_13f_activity.compare_sec13f_holdings` reads two explicitly
+supplied UTF8 information-table XML byte strings. It supports the SEC information
+table namespace or an unqualified equivalent, not HTML, an entire submission,
+arbitrary XML or a full XSD/conformance validator. Limits are 4 MiB per table,
+20,000 direct rows, no DTD/entities, and 24-digit nonnegative integer quantities.
+Only the consumed identifier/class/amount/discretion fields are interpreted;
+market-value units are deliberately not parsed or converted.
+
+Each `SEC13FDeclaration` supplies the manager CIK, accession, quarter-end period,
+offset-aware acceptance and capture times, and `13F-HR` form. These are caller
+declarations, not authenticated facts from the XML cover page or SEC index.
+Capture must be at/after acceptance and visible by the cutoff. Neither historical
+PIT availability nor a latest-revision chain is established. `13F-HR/A` and notice
+forms are unsupported; do not discard an actual amendment merely to use this API.
+
+Comparison selects the exact supplied CUSIP and security class for the same
+declared manager. Stock symbol/CUSIP mapping is not inferred. One unshared SH row
+with no put/call is supported; identical duplicates are still ambiguous. Shared
+discretion/other-manager rows withhold the result. Put/call and PRN rows are not
+ordinary shares. Absence means NOT_DISCLOSED_NOT_ZERO, never an entry/liquidation.
+An explicitly reported zero is distinct from absence. No managers are aggregated.
+
+The output is a raw integer share-count difference, not net purchases, transaction
+times, cash flow or sentiment. Corporate actions/transfers/confidential omissions
+remain unreviewed. An explicit maximum report-age policy measures from quarter-end
+UTC midnight conservatively; a new download cannot refresh an old position. The
+chosen periods need not be adjacent, so do not label every result quarter-on-quarter.
+Both current institutional and foreign net trades remain NOT_AVAILABLE_FROM_13F;
+foreign domicile cannot be deduced from filer location or a 13F filing alone.
+No automatic ActivityEvidence/Korean Signal attachment is added in this slice.
+
+Use `scripts/inspect_sec13f_holdings.py --demo` for synthetic software behavior.
+The separate explicit-file mode is documented in the Windows guide; it reads only
+the two table paths and declaration path given on the command line, never paths
+embedded in metadata. It does not fetch, store, modify, score or trade. Supplied
+metadata and source hashes remain unqualified and all trading flags remain false.

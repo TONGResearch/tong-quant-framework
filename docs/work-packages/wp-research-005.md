@@ -2,6 +2,21 @@
 
 Status: `ready`
 
+## December 6 SEC 13F Evidence Increment
+
+Advance the owner's institution/foreign-reading request with an actual-format
+supplied 13F information-table decoder, not a made-up live flow feed. Add strict
+manager/period/clock declarations, exact CUSIP/class selection, bounded XML and
+integer reported-share comparisons. Preserve absent/duplicate/shared/option/
+principal/stale cases, input hashes and all unqualified identity/source flags.
+Amendments are explicitly unsupported, not treated as original complete reports;
+two supplied originals do not establish that no later correction exists.
+Add an offline demo/explicit-file CLI and scoped Windows tests. Keep the existing
+activity/Korean observations unchanged; no automatic attachment or predicate pass,
+capture, storage migration, broker, scheduler or default/readiness change.
+Authenticated real feeds, foreign definitions, revisions and strategy/OOS remain
+open. This is one independent software increment, not completion of this package.
+
 ## December 5 CI Stage Isolation
 
 088c22e run 47487152142 passed each 49-case reference step but failed the same

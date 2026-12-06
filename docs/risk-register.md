@@ -1,5 +1,15 @@
 # Engineering Risk Register
 
+13F holdings/trading confusion (December 6): a positive difference between two
+selected reported share counts does not establish net purchases, their date or
+cash value. Splits, mergers, transfers, shared discretion, confidential omissions
+and amendments can affect interpretation. Supplied metadata/hashes are not SEC
+authentication or latest-revision verification. The bounded observer excludes
+options/principal, withholds duplicate/shared rows and missing/stale comparisons,
+and never infers foreign ownership or current flows. It is deliberately separate
+from short-strategy admission; source/PIT, corporate actions and feed coverage
+still need independent qualification.
+
 MACD semantic portability (December 5): actual 5e1acfc Linux and Windows both fail
 six period goldens. Hash-reconstructed paired synthetic receipts with matching
 original input identities show roughly 1e-14 histogram signs changing cross and

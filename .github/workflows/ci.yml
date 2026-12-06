@@ -38,6 +38,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/inspect_market_activity.py --demo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/inspect_sec13f_holdings.py --demo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/verify_academic_reproduction.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -47,6 +49,7 @@ jobs:
           PYTHONTZPATH: ""
         run: >-
           python -m pytest tests/test_market_activity.py tests/test_market_activity_cli.py
+          tests/test_sec13f_activity.py tests/test_sec13f_activity_cli.py
           tests/test_korean_pullback.py tests/test_academic_verification.py
           tests/test_equity_period_changes.py tests/test_global_document_reviews.py
           tests/test_global_ratio_reviews.py

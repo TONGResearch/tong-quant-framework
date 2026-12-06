@@ -1,5 +1,16 @@
 # Tong Quant Framework Agent Guidance
 
+December 6 WP-RESEARCH-005 adds a separate supplied SEC 13F information-table
+parser and read-only holdings inspection entry. Original 13F-HR metadata is an
+explicit caller declaration, not authenticated cover-page, accession or revision
+evidence. Compare only one matching CUSIP/class row for the same declared manager;
+never sum duplicates/shared managers, infer absent holdings as zero, or count
+options/principal as ordinary shares. Report-period age is not download age.
+Share-count differences are unadjusted reported holdings, not executed buying,
+cash flow, current institutional/foreign trades or an admitted Korean predicate.
+Foreign domicile, latest amendments, source/PIT and security mapping stay unknown.
+No capture, canonical persistence, scheduler, UI or permission promotion follows.
+
 December 5 CI stage isolation: 088c22e run 47487152142 retained six failures on
 both hosts (Linux 5687 passes/six skips; Windows 411 passes), while each opt-in
 reference step passed 49 tests. Linux lint/type/governance/wheel checks were

@@ -17,6 +17,28 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Supplied SEC 13F Holdings Observations: December 6
+
+WP-RESEARCH-005 now has a bounded UTF8 XML information-table parser and an offline
+inspection script for two explicitly selected original 13F-HR tables. It retains
+declared manager CIK, accession, reporting periods, acceptance/capture clocks and
+exact supplied-byte hashes. Metadata is not authenticated against a cover page,
+SEC index or revision chain. One exact CUSIP/security-class common-share row per
+table is compared; missing is not zero, duplicates/shared-manager rows withhold
+the change, and options/principal do not inflate share counts. Staleness uses
+the report period, never a fresh download. Arithmetic is integer shares, not
+filing market values, purchase prices, dollar flow or inferred executed trades.
+
+The separate entry supports a labelled synthetic demo or three explicit local
+files, without network/account access or writes. Its regressions and demo are
+included in scoped Windows CI; actual Windows results must still be observed.
+This implements a real-format supplied-table decoder, not qualified live capture,
+whole-market institutional coverage, foreign identity, a latest-amendment resolver,
+corporate-action adjustment, strategy admission or production delivery. Existing
+activity/Korean default outputs and numerical algorithms remain unchanged.
+Full details and input declarations are in the existing activity/Windows guides.
+PIT UNSUITABLE, production NOT_READY and disabled execution/notification remain.
+
 ### Independent CI Quality Stages: December 5
 
 Actual 088c22e run 47487152142 failed six period-receipt cases on each host:
