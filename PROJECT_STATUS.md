@@ -17,6 +17,27 @@ This is the canonical short handoff for developers and AI agents. Read it with
 
 ## What Exists
 
+### Claude Transfer And Actual CI Results: December 7
+
+The owner requested publishing current progress and a transferable explanation
+of philosophy, rules and implementation. docs/CLAUDE_HANDOFF.zh-CN.md provides
+that source-code-only handoff, current capability boundaries, cross-device usage
+and prioritized open work. Existing November handoff detail remains historical.
+This is documentation/navigation, not a new runtime, strategy or permission.
+
+Observed 198ddf8 CI run 47656764300 is failed, not pending or green: Windows has
+506 passes/seven failures; one new explicit-file SEC13F CLI case fails in addition
+to six known period cases. Linux has 5783 passes/six failures/six skips, and mypy
+reports no-any-return in providers/cninfo.py:187 and normalization/akshare.py:701.
+Both separate 49-test numerical-reference steps pass. Linux Ruff, governance,
+wheel build, isolated install and outside-checkout smoke pass, confirming the
+independent-stage guards worked. See the actual run and logs, not local inference.
+
+The prior Mac isolated source passed 5789 tests/six skips and local quality/build
+checks. Platform/file-input and dependency/type discrepancies remain unresolved;
+this handoff does not repair them, change expected hashes, or promote readiness.
+Current defaults and WP-RESEARCH-005 ready status remain unchanged.
+
 ### Supplied SEC 13F Holdings Observations: December 6
 
 WP-RESEARCH-005 now has a bounded UTF8 XML information-table parser and an offline

@@ -2,6 +2,17 @@
 
 Status: `ready`
 
+## December 7 Owner Transfer
+
+Add a Claude/developer handoff for the owner's request to publish current work and
+explain philosophy, rules, actual code, remaining work and device suitability.
+Maintain existing governance and include actual 198ddf8 CI evidence: Windows has
+one new explicit-file 13F failure plus six period failures; Linux has six period
+failures and two mypy errors, while independent references/build checks pass.
+Do not relabel local Mac success as Windows qualification or claim a root cause
+for the file rejection before reproduction. This documentation increment does
+not repair runtime code, qualify feeds or enable strategy/trading/notifications.
+
 ## December 6 SEC 13F Evidence Increment
 
 Advance the owner's institution/foreign-reading request with an actual-format

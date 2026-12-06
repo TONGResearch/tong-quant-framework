@@ -1,5 +1,9 @@
 # Tong Quant 跨设备交接
 
+2026-12-07交接入口：[Claude与后续开发者手册](CLAUDE_HANDOFF.zh-CN.md)。
+下面保留11月16日的历史工程明细；最新代码、发布与CI状态以新手册、PROJECT_STATUS及
+实际Git/CI为准，不能把下面的旧HEAD、未提交描述或测试数字当作当前结果。
+
 更新日期：2026-11-16，Asia/Kuala_Lumpur。本文是交接摘要，不代替运行时治理或验收。
 代码事实以本地 PyCharm 项目为准；未推送的修改不会随 GitHub 克隆恢复。
 

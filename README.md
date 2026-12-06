@@ -6,6 +6,11 @@ Current project state and the next approved work packages are in
 `PROJECT_STATUS.md`. Run `python scripts/check_project_governance.py` before
 starting a new milestone.
 
+For a current Chinese Claude/developer transfer guide, start with
+[the December 7 handoff](docs/CLAUDE_HANDOFF.zh-CN.md). It covers investment
+principles, actual implementation, open CI/platform failures and safe continuation;
+it is not a live-trading or source/PIT acceptance record.
+
 For the Chinese owner philosophy, seven technical research groups, actual
 implementation gaps, and cross-device recovery checklist, read
 [the project handoff](docs/PROJECT_HANDOFF.zh-CN.md). Local uncommitted code and

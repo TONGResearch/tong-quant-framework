@@ -1,5 +1,14 @@
 # Tong Quant Framework Agent Guidance
 
+December 7 owner transfer request: docs/CLAUDE_HANDOFF.zh-CN.md consolidates the
+investment philosophy, exact implementation boundaries and Claude continuation
+steps. It does not replace governance or qualify source/PIT/trading. Actual
+198ddf8 CI run 47656764300 failed: Windows 506 passed/seven failed, including
+one explicit-file 13F CLI case plus six period cases; Linux 5783 passed/six failed/
+six skipped, with two mypy no-any-return errors. Independent reference tests and
+Linux build/install/smoke passed, not the whole jobs. Do not infer Windows file
+compatibility from demo success or remove safety checks to make input pass.
+
 December 6 WP-RESEARCH-005 adds a separate supplied SEC 13F information-table
 parser and read-only holdings inspection entry. Original 13F-HR metadata is an
 explicit caller declaration, not authenticated cover-page, accession or revision

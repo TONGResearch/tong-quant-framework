@@ -50,6 +50,15 @@ OBSERVATION_ONLY，供应文件不等于验证过的市场事实。真实机构/
 
 ## 更新与检查
 
+### 12月7日核对的最新实际结果
+
+198ddf8对应的[CI第60轮](https://github.com/TONGResearch/tong-quant-framework/actions/runs/47656764300)
+已失败：Windows专项506通过、7失败，其中13F显式文件模式1项失败，另外6项为既有
+期间摘要差异；离线演示通过不能证明真实文件输入已兼容。Linux全量5783通过、
+6失败、6跳过；mypy另有CNInfo/AKShare日期读取器的2项no-any-return错误。
+两端各49项独立数值参照通过，Linux的Ruff、治理、构建/安装/包外检查通过，但整个作业仍失败。
+此次交接文档不修复这些问题；下方较早“待观察”属于历史。详见[Claude交接](CLAUDE_HANDOFF.zh-CN.md)。
+
 ### 13F 机构持仓读取（12月6日）
 
 新增入口能读取显式提供的两份 SEC 13F 信息表 XML，并比较同一申报管理人、CUSIP

@@ -43,6 +43,7 @@ required_commands = [
   ".venv/bin/python scripts/check_project_governance.py",
 ]
 required_documents = [
+  "docs/CLAUDE_HANDOFF.zh-CN.md",
   "docs/windows-research-2026-12-04.zh-CN.md",
   "docs/market-activity-observations-2026-12-04.md",
   "docs/investment-principles-v1.zh-CN.md",

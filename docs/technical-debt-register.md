@@ -1,5 +1,12 @@
 # Technical Debt Register
 
+Actual portability debt (December 7): 198ddf8 CI adds one Windows 13F explicit-
+file rejection to the existing six period mismatches; root cause remains open.
+Linux mypy also reports two no-any-return errors in CNInfo/AKShare datetime
+readers under its resolved dependencies. Reproduce separately without changing
+source admission, private data, default numerical methods or file safety. The
+new Claude handoff records these gaps and does not count as their repair.
+
 SEC 13F supplied-table reading (December 6): bounded XML and explicit-file CLI
 now compare one declared manager/CUSIP/class across two original reports without
 summing ambiguous/shared rows or treating absence as zero. Remaining: permitted

@@ -1,5 +1,12 @@
 # Engineering Risk Register
 
+Transfer/platform overclaim (December 7): actual 198ddf8 run 47656764300 fails a
+new Windows explicit-file 13F CLI test, six period cases on each host and two
+Linux type checks. Demo/reference and build successes do not erase failures.
+The Claude handoff must retain these facts; changing OS/GPU is not source,
+numeric or strategy validation. Never remove descriptor/path safety or weaken
+goldens to advertise portability; hardware throughput requires comparable runs.
+
 13F holdings/trading confusion (December 6): a positive difference between two
 selected reported share counts does not establish net purchases, their date or
 cash value. Splits, mergers, transfers, shared discretion, confidential omissions
