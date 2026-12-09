@@ -1,6 +1,6 @@
 # Tong Quant Framework
 
-Personal quantitative investment research platform developed by Tong Li.
+Personal quantitative investment research platform developed by Jiatong Li.
 
 Current project state and the next approved work packages are in
 `PROJECT_STATUS.md`. Run `python scripts/check_project_governance.py` before
